@@ -2,6 +2,7 @@ import { state, peekDay, peekCycleDay, MEAL_SLOTS, MOMENTS, dayHasData } from '.
 import { eachDay, longDate, rangeLabel } from './dates.js';
 import { infoFor, stats, FLOWS } from './cycle.js';
 import { BRISTOL } from './views/today.js';
+import { photoForPdf } from './photos.js';
 
 const LEVEL = ['nada', 'leve', 'moderada', 'mucha'];
 const FEEL = { bien: 'Bien', regular: 'Regular', mal: 'Mal' };
@@ -48,7 +49,34 @@ export function summarize(from, to) {
 
 const fmt = (n, dec = 1) => (n == null ? '—' : n.toLocaleString('es-ES', { maximumFractionDigits: dec }));
 
-export async function buildReport(from, to) {
+// Fotos del día en fila, 34 mm de alto, con el nombre de la comida debajo.
+async function drawPhotos(doc, d, y, { M, W, muted }) {
+  const items = [];
+  for (const sl of MEAL_SLOTS) {
+    for (const id of d.meals[sl.id]?.photos || []) {
+      const p = await photoForPdf(id).catch(() => null);
+      if (p) items.push({ ...p, label: sl.name });
+    }
+  }
+  if (!items.length) return y;
+  const H = 34;
+  let x = M;
+  y += 3;
+  for (const it of items) {
+    const w = Math.min(H * (it.w / it.h), 60);
+    const h = w === 60 ? 60 * (it.h / it.w) : H;
+    if (x + w > W - M) { x = M; y += H + 8; }
+    if (y + H + 6 > 285) { doc.addPage(); y = 18; x = M; }
+    doc.addImage(it.data, 'JPEG', x, y + (H - h) / 2, w, h, undefined, 'FAST');
+    doc.setFontSize(7.5);
+    doc.setTextColor(...muted);
+    doc.text(it.label, x, y + H + 3.5);
+    x += w + 4;
+  }
+  return y + H + 5;
+}
+
+export async function buildReport(from, to, { photos = true } = {}) {
   const jsPDF = await getJsPDF();
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const W = doc.internal.pageSize.getWidth();
@@ -130,6 +158,8 @@ export async function buildReport(from, to) {
         body: rows,
       });
       y = doc.lastAutoTable.finalY;
+
+      if (photos) y = await drawPhotos(doc, d, y, { M, W, muted });
     }
 
     const lines = [];

@@ -1,7 +1,8 @@
 import { state, getDay, getCycleDay, peekCycleDay, MEAL_SLOTS, MOMENTS, save } from '../store.js';
 import { today, addDays, longDate, relativeName, nowTime, mondayOf, weekdayIndex } from '../dates.js';
 import { infoFor, FLOWS, SYMPTOMS } from '../cycle.js';
-import { esc, chips, scale, bind, autoGrow, toast } from '../ui.js';
+import { esc, chips, scale, bind, autoGrow, toast, sheet } from '../ui.js';
+import { putPhoto, deletePhoto, photoURL, compress } from '../photos.js';
 
 export const FEELS = [
   { value: 'bien', label: 'Bien' },
@@ -52,6 +53,7 @@ export function renderToday(view, params) {
         </div>
         ${p ? `<div class="plan"><span><b>Menú:</b> ${esc(p)}</span><button type="button" class="link" data-useplan="${s.id}">Lo he comido</button></div>` : ''}
         <textarea rows="1" data-bind="meals.${s.id}.text" placeholder="${s.id === 'extra' ? 'Algo fuera del menú, picoteo…' : '¿Qué has comido?'}">${esc(m.text)}</textarea>
+        <div class="photos" data-photos="${s.id}"></div>
         <div class="row-label">Cómo me ha sentado</div>
         ${chips(`meals.${s.id}.feel`, FEELS, m.feel)}
       </div>`;
@@ -185,7 +187,47 @@ export function renderToday(view, params) {
     }
   });
 
-  view.addEventListener('change', (e) => {
+  const renderPhotos = async (slot) => {
+    const box = view.querySelector(`[data-photos="${slot}"]`);
+    const ids = day.meals[slot].photos || [];
+    const thumbs = await Promise.all(ids.map(async (id) => {
+      const url = await photoURL(id);
+      return url ? `<button type="button" class="thumb" data-viewphoto="${slot}|${id}" style="background-image:url('${url}')" aria-label="Ver foto"></button>` : '';
+    }));
+    box.innerHTML = `${thumbs.join('')}
+      <label class="add-photo" aria-label="Añadir foto">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <span>${ids.length ? '' : 'Foto'}</span>
+        <input type="file" accept="image/*" multiple hidden data-addphoto="${slot}">
+      </label>`;
+  };
+
+  view.addEventListener('change', async (e) => {
+    const add = e.target.closest('[data-addphoto]');
+    if (add) {
+      const slot = add.dataset.addphoto;
+      const files = [...add.files];
+      if (!files.length) return;
+      const meal = day.meals[slot];
+      meal.photos ||= [];
+      try {
+        for (const f of files) {
+          const id = `${date}-${slot}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+          await putPhoto(id, await compress(f));
+          meal.photos.push(id);
+        }
+        if (!meal.time && isToday) {
+          const time = view.querySelector(`[data-bind="meals.${slot}.time"]`);
+          time.value = nowTime();
+          time.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        save();
+        renderPhotos(slot);
+      } catch (err) {
+        alert('No se ha podido guardar la foto: ' + err.message);
+      }
+      return;
+    }
     const n = e.target.closest('[data-depo]');
     if (!n) return;
     const item = day.digestion.deposiciones[Number(n.dataset.depo)];
@@ -219,6 +261,28 @@ export function renderToday(view, params) {
       toast('Apuntado');
       return;
     }
+    const vp = t.closest('[data-viewphoto]');
+    if (vp) {
+      const [slot, id] = vp.dataset.viewphoto.split('|');
+      photoURL(id).then((url) => {
+        const { node, close } = sheet(`
+          <img class="photo-full" src="${url}" alt="">
+          <div class="actions">
+            <button type="button" class="btn ghost" data-delphoto>Borrar foto</button>
+            <button type="button" class="btn" data-close>Cerrar</button>
+          </div>`);
+        node.querySelector('[data-delphoto]').addEventListener('click', async () => {
+          if (!confirm('¿Borrar esta foto?')) return;
+          const list = day.meals[slot].photos;
+          list.splice(list.indexOf(id), 1);
+          save();
+          await deletePhoto(id);
+          close();
+          renderPhotos(slot);
+        });
+      });
+      return;
+    }
     if (t.closest('[data-adddepo]')) {
       day.digestion.deposiciones.push({ time: isToday ? nowTime() : '', bristol: null });
       save();
@@ -234,6 +298,7 @@ export function renderToday(view, params) {
   });
 
   renderDepos();
+  MEAL_SLOTS.forEach((s) => renderPhotos(s.id));
   updateCount();
   autoGrow(view);
 }

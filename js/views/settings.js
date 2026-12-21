@@ -1,6 +1,7 @@
 import { state, save, flush, MOMENTS, uid, exportBackup, replaceState } from '../store.js';
 import { today, diffDays, iso } from '../dates.js';
 import { esc, bind, toast, shareFile } from '../ui.js';
+import { allPhotos, putPhoto, blobToDataURL } from '../photos.js';
 
 const rerender = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
 
@@ -47,6 +48,11 @@ export function renderSettings(view) {
       <h2>Copia de seguridad</h2>
       <p class="small">Todo se guarda solo en este iPhone. Haz una copia de vez en cuando y guárdala en Archivos o iCloud Drive por si cambias de móvil o borras la app.</p>
       <p class="muted small">${backupText}</p>
+      <label class="check">
+        <input type="checkbox" id="backupphotos" checked>
+        <span class="box"></span>
+        <span>Incluir las fotos <small>(la copia ocupa más)</small></span>
+      </label>
       <div class="actions">
         <button type="button" class="btn" data-backup>Hacer copia</button>
         <label class="btn ghost">Restaurar copia<input type="file" accept=".json,application/json" hidden data-restore></label>
@@ -75,7 +81,13 @@ export function renderSettings(view) {
       return;
     }
     if (e.target.closest('[data-backup]')) {
-      const json = exportBackup();
+      let json = exportBackup();
+      if (view.querySelector('#backupphotos').checked) {
+        const data = JSON.parse(json);
+        data.photos = {};
+        for (const p of await allPhotos()) data.photos[p.id] = await blobToDataURL(p.blob);
+        json = JSON.stringify(data);
+      }
       const blob = new Blob([json], { type: 'application/json' });
       const r = await shareFile(blob, `nereaslife-copia-${today()}.json`, 'Copia de Nereas Life');
       if (r !== 'cancelled') toast('Copia creada');
@@ -90,6 +102,11 @@ export function renderSettings(view) {
       const data = JSON.parse(await input.files[0].text());
       if (!data.days || !data.settings) throw new Error('No parece una copia de Nereas Life');
       if (!confirm('Esto sustituye todo lo que hay ahora en la app por la copia. ¿Seguimos?')) return;
+      const photos = data.photos || {};
+      delete data.photos;
+      for (const [id, url] of Object.entries(photos)) {
+        await putPhoto(id, await (await fetch(url)).blob());
+      }
       replaceState(data);
       toast('Copia restaurada');
       rerender();
