@@ -1,0 +1,53 @@
+import { renderToday } from './views/today.js';
+import { renderCycle } from './views/cycle.js';
+import { renderMenu } from './views/menu.js';
+import { renderReport } from './views/report.js';
+import { renderSettings } from './views/settings.js';
+import { flush } from './store.js';
+
+const routes = {
+  hoy: renderToday,
+  ciclo: renderCycle,
+  menu: renderMenu,
+  informe: renderReport,
+  ajustes: renderSettings,
+};
+
+const main = document.getElementById('main');
+let lastRoute = null;
+
+function route() {
+  flush();
+  const hash = location.hash.replace(/^#\/?/, '');
+  const [path, query = ''] = hash.split('?');
+  const name = routes[path] ? path : 'hoy';
+  const params = new URLSearchParams(query);
+
+  const view = document.createElement('div');
+  view.className = `view view-${name}`;
+  const keepScroll = name === lastRoute && name === 'ciclo';
+  const y = window.scrollY;
+  routes[name](view, params);
+  main.replaceChildren(view);
+  // Ajusta la altura de los textos ahora que ya se ven.
+  view.querySelectorAll('textarea:not(.paste)').forEach((t) => {
+    t.style.height = 'auto';
+    t.style.height = t.scrollHeight + 2 + 'px';
+  });
+  window.scrollTo(0, keepScroll ? y : 0);
+  lastRoute = name;
+
+  document.querySelectorAll('.tabbar a').forEach((a) => {
+    a.classList.toggle('active', a.dataset.tab === name);
+  });
+}
+
+window.addEventListener('hashchange', route);
+route();
+
+// Pide al navegador que no borre los datos por falta de espacio.
+navigator.storage?.persist?.();
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}

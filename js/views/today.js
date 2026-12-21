@@ -1,0 +1,243 @@
+import { state, getDay, getCycleDay, peekCycleDay, MEAL_SLOTS, MOMENTS, save } from '../store.js';
+import { today, addDays, longDate, relativeName, nowTime, mondayOf, weekdayIndex } from '../dates.js';
+import { infoFor, FLOWS, SYMPTOMS } from '../cycle.js';
+import { esc, chips, scale, bind, autoGrow, toast } from '../ui.js';
+
+export const FEELS = [
+  { value: 'bien', label: 'Bien' },
+  { value: 'regular', label: 'Regular' },
+  { value: 'mal', label: 'Mal' },
+];
+export const LEVELS = [
+  { value: '0', label: 'Nada' },
+  { value: '1', label: 'Leve' },
+  { value: '2', label: 'Moderada' },
+  { value: '3', label: 'Mucha' },
+];
+export const GYM_TYPES = ['Fuerza', 'Cardio', 'Clase', 'Pilates / yoga', 'Paseo largo', 'Otro'];
+export const BRISTOL = [
+  'Tipo 1 · bolitas duras',
+  'Tipo 2 · salchicha con bultos',
+  'Tipo 3 · salchicha con grietas',
+  'Tipo 4 · lisa y blanda',
+  'Tipo 5 · trozos blandos',
+  'Tipo 6 · pastosa',
+  'Tipo 7 · líquida',
+];
+
+export function plannedMeals(date) {
+  const menu = state.menus[mondayOf(date)];
+  return menu?.days?.[weekdayIndex(date)] || {};
+}
+
+export function renderToday(view, params) {
+  const date = params.get('d') || today();
+  const day = getDay(date);
+  const cyc = peekCycleDay(date) || { flow: null, symptoms: [] };
+  const info = infoFor(date);
+  const plan = plannedMeals(date);
+  const isToday = date === today();
+
+  const mealsHtml = MEAL_SLOTS.map((s) => {
+    const m = day.meals[s.id];
+    const p = plan[s.id];
+    return `
+      <div class="meal" data-slot="${s.id}">
+        <div class="meal-head">
+          <h3>${s.name}</h3>
+          <div class="time-wrap">
+            <input type="time" class="time" data-bind="meals.${s.id}.time" value="${esc(m.time)}" aria-label="Hora ${s.name}">
+            <button type="button" class="link" data-now="${s.id}">Ahora</button>
+          </div>
+        </div>
+        ${p ? `<div class="plan"><span><b>Menú:</b> ${esc(p)}</span><button type="button" class="link" data-useplan="${s.id}">Lo he comido</button></div>` : ''}
+        <textarea rows="1" data-bind="meals.${s.id}.text" placeholder="${s.id === 'extra' ? 'Algo fuera del menú, picoteo…' : '¿Qué has comido?'}">${esc(m.text)}</textarea>
+        <div class="row-label">Cómo me ha sentado</div>
+        ${chips(`meals.${s.id}.feel`, FEELS, m.feel)}
+      </div>`;
+  }).join('');
+
+  const supps = state.settings.supplements;
+  const suppsHtml = MOMENTS.map((mo) => {
+    const items = supps.filter((s) => s.moment === mo.id);
+    if (!items.length) return '';
+    return `<div class="moment"><div class="row-label">${mo.name}</div>${items
+      .map((s) => `
+        <label class="check">
+          <input type="checkbox" data-bind="supps.${s.id}" ${day.supps[s.id] ? 'checked' : ''}>
+          <span class="box"></span>
+          <span>${esc(s.name)}${s.dose ? ` <small>${esc(s.dose)}</small>` : ''}</span>
+        </label>`).join('')}</div>`;
+  }).join('');
+
+  const cycleLine = info
+    ? `Día ${info.day} del ciclo · ${info.phase.name}`
+    : 'Marca el primer día de tu regla para ver el día del ciclo';
+
+  view.innerHTML = `
+    <header class="top">
+      <button type="button" class="icon-btn" data-go="-1" aria-label="Día anterior">‹</button>
+      <div class="top-title">
+        <h1>${relativeName(date)}</h1>
+        <p>${longDate(date)}</p>
+      </div>
+      <button type="button" class="icon-btn" data-go="1" aria-label="Día siguiente">›</button>
+    </header>
+    ${!isToday ? `<button type="button" class="back-today" data-today>Volver a hoy</button>` : ''}
+
+    <a class="cycle-strip phase-${info ? info.phase.id : 'none'}" href="#/ciclo">${cycleLine}</a>
+
+    <section class="card">
+      <h2>Comidas</h2>
+      ${mealsHtml}
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Suplementos y medicación</h2><span class="count" id="supp-count"></span></div>
+      ${suppsHtml || '<p class="muted">Añade tus suplementos en Ajustes.</p>'}
+    </section>
+
+    <section class="card">
+      <h2>Digestión</h2>
+      <div class="row-label">Hinchazón / distensión</div>
+      ${chips('digestion.hinchazon', LEVELS, day.digestion.hinchazon)}
+      <input type="text" class="field" data-bind="digestion.hinchazonDonde" value="${esc(day.digestion.hinchazonDonde)}" placeholder="¿Dónde y cuándo? (p. ej. tripa baja después de cenar)">
+      <div class="row-label">Gases</div>
+      ${chips('digestion.gases', LEVELS, day.digestion.gases)}
+      <div class="row-label">Deposiciones</div>
+      <div id="depos"></div>
+      <button type="button" class="btn small ghost" data-adddepo>+ Añadir deposición</button>
+    </section>
+
+    <section class="card">
+      <h2>Sueño y estrés</h2>
+      <div class="inline-field">
+        <label for="sleep-h">Horas de sueño</label>
+        <input id="sleep-h" type="number" inputmode="decimal" step="0.5" min="0" max="16" class="field num" data-bind="sleep.hours" data-type="number" value="${day.sleep.hours ?? ''}" placeholder="7,5">
+      </div>
+      <div class="row-label">Calidad del sueño <small>1 fatal · 5 genial</small></div>
+      ${chips('sleep.quality', scale(5), day.sleep.quality, { type: 'number' })}
+      <div class="row-label">Nivel de estrés <small>1 nada · 5 mucho</small></div>
+      ${chips('stress', scale(5), day.stress, { type: 'number' })}
+    </section>
+
+    <section class="card">
+      <h2>Movimiento</h2>
+      <div class="row-label">Gimnasio</div>
+      ${chips('gym.done', [{ value: 'true', label: 'He ido' }, { value: 'false', label: 'Hoy no' }], day.gym.done, { type: 'bool' })}
+      <div class="gym-type ${day.gym.done === true ? '' : 'hidden'}">
+        <div class="row-label">¿Qué has hecho?</div>
+        ${chips('gym.type', GYM_TYPES.map((g) => ({ value: g, label: g })), day.gym.type)}
+      </div>
+      <div class="inline-field">
+        <label for="steps">Pasos</label>
+        <input id="steps" type="number" inputmode="numeric" min="0" class="field num wide" data-bind="steps" data-type="number" value="${day.steps ?? ''}" placeholder="8000">
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Ciclo</h2>
+      <div class="row-label">Regla</div>
+      ${chips('flow', FLOWS.map((f) => ({ value: f.id, label: f.name })), cyc.flow, { scope: 'cycle' })}
+      <div class="row-label">Síntomas</div>
+      ${chips('symptoms', SYMPTOMS.map((s) => ({ value: s, label: s })), cyc.symptoms, { scope: 'cycle', multi: true })}
+    </section>
+
+    <section class="card">
+      <h2>Notas</h2>
+      <textarea rows="3" data-bind="notes" placeholder="Cómo te has sentido, emociones, algo que quieras contarle a tu coach…">${esc(day.notes)}</textarea>
+    </section>
+  `;
+
+  const updateCount = () => {
+    const done = supps.filter((s) => day.supps[s.id]).length;
+    const c = view.querySelector('#supp-count');
+    if (c) c.textContent = supps.length ? `${done} de ${supps.length}` : '';
+  };
+
+  const renderDepos = () => {
+    const box = view.querySelector('#depos');
+    const list = day.digestion.deposiciones;
+    box.innerHTML = list.length
+      ? list.map((d, i) => `
+        <div class="depo">
+          <input type="time" class="time" data-depo="${i}" data-field="time" value="${esc(d.time)}">
+          <select class="field" data-depo="${i}" data-field="bristol">
+            <option value="">¿Cómo ha sido?</option>
+            ${BRISTOL.map((b, j) => `<option value="${j + 1}" ${Number(d.bristol) === j + 1 ? 'selected' : ''}>${b}</option>`).join('')}
+          </select>
+          <button type="button" class="icon-btn small" data-deldepo="${i}" aria-label="Quitar">×</button>
+        </div>`).join('')
+      : '<p class="muted small">Ninguna apuntada.</p>';
+  };
+
+  bind(view, { day: () => day, cycle: () => getCycleDay(date) }, (node) => {
+    if (node.dataset.bind?.startsWith('supps.')) updateCount();
+    if (node.dataset.chip === 'gym.done') {
+      view.querySelector('.gym-type').classList.toggle('hidden', day.gym.done !== true);
+    }
+    if (node.dataset.chip === 'flow') {
+      // Cambia el día del ciclo: refresca la franja superior.
+      const inf = infoFor(date);
+      const strip = view.querySelector('.cycle-strip');
+      strip.className = `cycle-strip phase-${inf ? inf.phase.id : 'none'}`;
+      strip.textContent = inf ? `Día ${inf.day} del ciclo · ${inf.phase.name}` : 'Marca el primer día de tu regla para ver el día del ciclo';
+    }
+  });
+
+  view.addEventListener('change', (e) => {
+    const n = e.target.closest('[data-depo]');
+    if (!n) return;
+    const item = day.digestion.deposiciones[Number(n.dataset.depo)];
+    item[n.dataset.field] = n.dataset.field === 'bristol' ? (n.value ? Number(n.value) : null) : n.value;
+    save();
+  });
+
+  view.addEventListener('click', (e) => {
+    const t = e.target;
+    const go = t.closest('[data-go]');
+    if (go) return navigate(addDays(date, Number(go.dataset.go)));
+    if (t.closest('[data-today]')) return navigate(today());
+    const now = t.closest('[data-now]');
+    if (now) {
+      const input = view.querySelector(`[data-bind="meals.${now.dataset.now}.time"]`);
+      input.value = nowTime();
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+    const use = t.closest('[data-useplan]');
+    if (use) {
+      const id = use.dataset.useplan;
+      const ta = view.querySelector(`[data-bind="meals.${id}.text"]`);
+      ta.value = ta.value ? `${ta.value}\n${plan[id]}` : plan[id];
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      const time = view.querySelector(`[data-bind="meals.${id}.time"]`);
+      if (!time.value && isToday) {
+        time.value = nowTime();
+        time.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      toast('Apuntado');
+      return;
+    }
+    if (t.closest('[data-adddepo]')) {
+      day.digestion.deposiciones.push({ time: isToday ? nowTime() : '', bristol: null });
+      save();
+      renderDepos();
+      return;
+    }
+    const del = t.closest('[data-deldepo]');
+    if (del) {
+      day.digestion.deposiciones.splice(Number(del.dataset.deldepo), 1);
+      save();
+      renderDepos();
+    }
+  });
+
+  renderDepos();
+  updateCount();
+  autoGrow(view);
+}
+
+function navigate(date) {
+  location.hash = date === today() ? '#/hoy' : `#/hoy?d=${date}`;
+}
