@@ -1,10 +1,20 @@
-import { state, peekDay, MENU_SLOTS } from '../store.js';
-import { today, longDate, diffDays, iso } from '../dates.js';
+import { state, peekDay, MENU_SLOTS, flush, uid } from '../store.js';
+import { today, longDate, diffDays, iso, addDays, WEEKDAYS_SHORT, weekdayIndex } from '../dates.js';
 import { infoFor } from '../cycle.js';
 import { peekYear, getYear, getMonth, goalStats, defaultPlanYear, isFirstSunday, MONTHS_CAP } from '../plan.js';
 import { plannedMeals } from './today.js';
-import { esc, bind } from '../ui.js';
+import { esc, bind, rerender } from '../ui.js';
 import { photoURL } from '../photos.js';
+
+const QUOTES = [
+  'Las mañanas lentas también cuentan.',
+  'Hecho es mejor que perfecto.',
+  'Poco a poco también se llega.',
+  'Cuidarte también es avanzar.',
+  'Hoy basta con hacerlo un poco mejor.',
+  'Lo que repites cada día es lo que construyes.',
+  'Sin prisa, pero sin pausa.',
+];
 
 function greeting() {
   const h = new Date().getHours();
@@ -29,12 +39,15 @@ export function renderHome(view) {
   const PY = peekYear(planYear);
   const word = PY?.word;
   const gs = goalStats(PY);
-  const heroId = PY?.vision?.find((v) => v.type === 'photo')?.id;
+  const photos = (PY?.vision || []).filter((v) => v.type === 'photo').slice(0, 3);
+  const myQuotes = (PY?.vision || []).filter((v) => v.type === 'quote').map((v) => v.text);
+  const pool = myQuotes.length ? myQuotes : QUOTES;
+  const quote = pool[Math.floor(Date.now() / 86400000) % pool.length];
 
-  // Pasos del mes en curso (del año en curso).
   const thisYear = peekYear(now.getFullYear());
   const month = now.getMonth() + 1;
-  const steps = thisYear ? getMonth(thisYear, month).steps.filter((s) => s.text) : [];
+  const monthObj = thisYear ? getMonth(thisYear, month) : null;
+  const steps = monthObj ? monthObj.steps.filter((s) => s.text) : [];
 
   const reminders = [];
   if (now.getDay() === 5) {
@@ -53,55 +66,96 @@ export function renderHome(view) {
 
   const planned = MENU_SLOTS.filter((s) => plan[s.id]);
 
-  view.innerHTML = `
-    <header class="home-head">
-      <div>
-        <h1 class="serif">${greeting()}, <em>${esc(st.name || 'Nerea')}</em></h1>
-        <p class="muted">${longDate(t)}</p>
-      </div>
-      <a class="icon-btn" href="#/ajustes" aria-label="Ajustes">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10 M18 7h2 M4 17h4 M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
-      </a>
-    </header>
+  // Últimos 7 días de pasos.
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = addDays(t, i - 6);
+    const rec = peekDay(d);
+    return { d, steps: rec?.steps ?? null, gym: rec?.gym?.done === true };
+  });
+  const withSteps = week.filter((w) => w.steps != null);
+  const maxSteps = Math.max(10000, ...withSteps.map((w) => w.steps));
+  const avgSteps = withSteps.length ? Math.round(withSteps.reduce((a, w) => a + w.steps, 0) / withSteps.length) : null;
+  const gymDays = week.filter((w) => w.gym).length;
 
-    ${heroId
-      ? `<a class="hero" href="#/ano?y=${planYear}" data-hero="${esc(heroId)}">${word ? `<div class="hero-text"><span>Tu palabra para ${planYear}</span><em>${esc(word)}</em></div>` : ''}</a>`
-      : word ? `<a class="word-banner" href="#/ano?y=${planYear}"><span>Tu palabra para ${planYear}</span><em>${esc(word)}</em></a>` : ''}
+  const inbox = state.inbox || [];
+
+  view.innerHTML = `
+    <section class="banner">
+      <div class="banner-top">
+        <p>${longDate(t)}</p>
+        <a class="banner-btn" href="#/ajustes" aria-label="Ajustes">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10 M18 7h2 M4 17h4 M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+        </a>
+      </div>
+      <h1>${greeting()},<br><em>${esc(st.name || 'Nerea')}</em></h1>
+      ${word ? `<p class="banner-sub">Tu palabra para ${planYear}: <em>${esc(word)}</em></p>` : `<p class="banner-sub">Cuidándome, un día cada vez.</p>`}
+      <div class="banner-row">
+        <div class="quote-card"><p>${esc(quote)}</p></div>
+        ${photos.length ? `<a class="polaroids" href="#/ano?y=${planYear}">${photos.map((p) => `<span class="polaroid" data-photoid="${esc(p.id)}"></span>`).join('')}</a>` : ''}
+      </div>
+      <div class="pills">
+        <a href="#/hoy">+ Comida</a>
+        <a href="#/ciclo">Regla</a>
+        <a href="#/menu">Menú</a>
+        <a href="#/informe">Informe</a>
+        <a href="#/ano?y=${planYear}">Mi ${planYear}</a>
+      </div>
+    </section>
+
+    <form class="capture" data-capture>
+      <input type="text" placeholder="Apunta una idea y ordénala luego" aria-label="Apuntar una idea" enterkeyhint="done">
+      <button type="submit" aria-label="Guardar">+</button>
+    </form>
+    ${inbox.length ? `<div class="inbox">${inbox.slice(0, 6).map((n) => `
+      <div class="inbox-item"><span>${esc(n.text)}</span><button type="button" data-delnote="${esc(n.id)}" aria-label="Hecho">×</button></div>`).join('')}</div>` : ''}
 
     ${reminders.join('')}
 
-    <a class="card today-card" href="#/hoy">
-      <div class="card-head"><h2>Hoy</h2><span class="link">Abrir diario ›</span></div>
+    <a class="card" href="#/hoy">
+      <div class="card-head"><h2>Tu <em>día</em></h2><span class="link">Abrir diario ›</span></div>
       <div class="mini-stats">
         <div><b>${info ? info.day : '—'}</b><small>${info ? `día del ciclo · ${info.phase.name.split(' ')[0].toLowerCase()}` : 'día del ciclo'}</small></div>
         <div><b>${mealsDone}/4</b><small>comidas</small></div>
         <div><b>${suppsDone}/${supps.length}</b><small>suplementos</small></div>
-        <div><b>${day?.steps != null ? day.steps.toLocaleString('es-ES') : '—'}</b><small>pasos</small></div>
+        <div><b>${day?.steps != null ? (day.steps >= 10000 ? `${(day.steps / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 })}k` : day.steps.toLocaleString('es-ES')) : '—'}</b><small>pasos</small></div>
       </div>
     </a>
 
     <section class="card">
-      <div class="card-head"><h2>Menú de hoy</h2><a class="link" href="#/menu">Semana ›</a></div>
+      <div class="card-head"><h2>Menú de <em>hoy</em></h2><a class="link" href="#/menu">Semana ›</a></div>
       ${planned.length
-        ? `<div class="menu-today">${planned.map((s) => `<div><span>${s.name}</span><p>${esc(plan[s.id])}</p></div>`).join('')}</div>`
+        ? `<div class="menu-today">${planned.map((s) => `<div><span class="tag tag-${s.id}">${s.name}</span><p>${esc(plan[s.id])}</p></div>`).join('')}</div>`
         : `<p class="muted small">No hay menú para hoy. <a class="link" href="#/menu">Añadir el menú de la semana</a></p>`}
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Tu <em>semana</em></h2><span class="count">${avgSteps != null ? `${avgSteps.toLocaleString('es-ES')} pasos de media` : 'Pasos'}</span></div>
+      <div class="bars">
+        ${week.map((w) => `
+          <div class="bar ${w.d === t ? 'is-today' : ''}">
+            <div class="bar-track">${w.steps != null ? `<i style="height:${Math.max(4, Math.round((w.steps / maxSteps) * 100))}%"></i>` : '<i class="empty"></i>'}</div>
+            <small>${WEEKDAYS_SHORT[weekdayIndex(w.d)]}</small>
+            ${w.gym ? '<b class="gym-dot" title="Gimnasio"></b>' : '<b class="gym-dot off"></b>'}
+          </div>`).join('')}
+      </div>
+      <p class="muted small bars-legend"><b class="gym-dot"></b> días de gimnasio: ${gymDays}</p>
     </section>
 
     ${thisYear ? `
     <section class="card">
       <div class="card-head"><h2>${MONTHS_CAP[month - 1]}</h2><a class="link" href="#/ano?y=${now.getFullYear()}&t=meses&m=${month}">Ver mes ›</a></div>
-      ${getMonth(thisYear, month).focus ? `<p class="focus">${esc(getMonth(thisYear, month).focus)}</p>` : ''}
+      ${monthObj.focus ? `<p class="focus">${esc(monthObj.focus)}</p>` : ''}
       ${steps.length
         ? steps.map((s) => {
-            const i = getMonth(thisYear, month).steps.indexOf(s);
+            const i = monthObj.steps.indexOf(s);
             return `<label class="check ${s.done ? 'done' : ''}"><input type="checkbox" data-bind="months.${month}.steps.${i}.done" ${s.done ? 'checked' : ''}><span class="box"></span><span>${esc(s.text)}</span></label>`;
           }).join('')
         : `<p class="muted small">Aún no hay pasos para este mes.</p>`}
     </section>` : ''}
 
     ${PY && gs.total ? `
-    <a class="card year-card" href="#/ano?y=${planYear}&t=objetivos">
-      <div class="card-head"><h2>Objetivos ${planYear}</h2><span class="count">${gs.done} de ${gs.total}</span></div>
+    <a class="card" href="#/ano?y=${planYear}&t=objetivos">
+      <div class="card-head"><h2>Objetivos <em>${planYear}</em></h2><span class="count">${gs.done} de ${gs.total}</span></div>
       <div class="progress"><i style="width:${Math.round((gs.done / gs.total) * 100)}%"></i></div>
     </a>` : ''}
 
@@ -112,12 +166,28 @@ export function renderHome(view) {
     </nav>
   `;
 
-  if (heroId) {
-    photoURL(heroId).then((url) => {
-      const h = view.querySelector('.hero');
-      if (url && h) h.style.backgroundImage = `url('${url}')`;
-    });
-  }
+  view.querySelectorAll('[data-photoid]').forEach(async (el) => {
+    const url = await photoURL(el.dataset.photoid);
+    if (url) el.style.backgroundImage = `url('${url}')`;
+  });
+
+  view.querySelector('[data-capture]').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = e.target.querySelector('input');
+    const text = input.value.trim();
+    if (!text) return;
+    state.inbox = [{ id: uid(), text, date: t }, ...(state.inbox || [])];
+    flush();
+    rerender();
+  });
+
+  view.addEventListener('click', (e) => {
+    const del = e.target.closest('[data-delnote]');
+    if (!del) return;
+    state.inbox = (state.inbox || []).filter((n) => n.id !== del.dataset.delnote);
+    flush();
+    rerender();
+  });
 
   if (thisYear) {
     bind(view, { day: () => getYear(now.getFullYear()) }, (node) => {

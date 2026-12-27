@@ -57,7 +57,7 @@ export function renderCycle(view, params) {
 
     view.innerHTML = `
       <header class="top">
-        <div class="top-title left"><h1>Ciclo</h1></div>
+        <div class="top-title left"><h1>Tu <em>ciclo</em></h1></div>
       </header>
 
       <section class="card cycle-summary">${summary}</section>

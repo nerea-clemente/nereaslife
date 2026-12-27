@@ -45,7 +45,7 @@ export function renderToday(view, params) {
     return `
       <div class="meal" data-slot="${s.id}">
         <div class="meal-head">
-          <h3>${s.name}</h3>
+          <h3><span class="tag tag-${s.id}">${s.name}</span></h3>
           <div class="time-wrap">
             <input type="time" class="time" data-bind="meals.${s.id}.time" value="${esc(m.time)}" aria-label="Hora ${s.name}">
             <button type="button" class="link" data-now="${s.id}">Ahora</button>

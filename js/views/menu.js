@@ -20,7 +20,7 @@ export function renderMenu(view, params) {
     <header class="top">
       <button type="button" class="icon-btn" data-week="-7" aria-label="Semana anterior">‹</button>
       <div class="top-title">
-        <h1>Menú</h1>
+        <h1>El <em>menú</em></h1>
         <p>${rangeLabel(monday, sunday)}</p>
       </div>
       <button type="button" class="icon-btn" data-week="7" aria-label="Semana siguiente">›</button>
@@ -36,7 +36,7 @@ export function renderMenu(view, params) {
         <h2>${WEEKDAYS[i]} <small>${shortDate(addDays(monday, i))}</small></h2>
         ${MENU_SLOTS.map((s) => `
           <label class="menu-slot">
-            <span>${s.name}</span>
+            <span class="tag tag-${s.id}">${s.name}</span>
             <textarea rows="1" data-bind="days.${i}.${s.id}" placeholder="—">${esc(d[s.id] || '')}</textarea>
           </label>`).join('')}
       </section>`).join('')}

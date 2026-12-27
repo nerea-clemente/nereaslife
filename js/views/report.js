@@ -13,7 +13,7 @@ export function renderReport(view, params) {
   const draw = () => {
     const s = summarize(from, to);
     view.innerHTML = `
-      <header class="top"><div class="top-title left"><h1>Informe</h1><p>Para mandar a tu coach</p></div></header>
+      <header class="top"><div class="top-title left"><h1>Tu <em>informe</em></h1><p>Para mandar a tu coach</p></div></header>
 
       <section class="card">
         <h2>Fechas</h2>
