@@ -397,3 +397,92 @@ textarea.paste { margin: 10px 0; font-size: 15px; min-height: 160px; overflow: a
 .add-photo svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
 .photo-full { display: block; width: 100%; max-height: 70vh; object-fit: contain; border-radius: 14px; margin-bottom: 14px; background: var(--bg); }
 .card-check { background: var(--card); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 8px; }
+
+/* Toque editorial: títulos con serifa (New York en iPhone) */
+.serif, h1 { font-family: ui-serif, "New York", "Iowan Old Style", Georgia, serif; font-weight: 500; letter-spacing: -0.015em; }
+h1 em, .serif em { font-style: italic; }
+h1 { font-size: 30px; }
+
+/* Inicio */
+.home-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 12px 0 16px; }
+.home-head h1 { font-size: 32px; line-height: 1.1; }
+.home-head p { margin: 6px 0 0; }
+.home-head .icon-btn svg, a.icon-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+a.icon-btn { text-decoration: none; }
+.word-banner {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  text-decoration: none; color: var(--ink);
+  padding: 18px; margin-bottom: 14px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+.word-banner span { font-size: 13px; color: var(--muted); }
+.word-banner em { font-family: ui-serif, "New York", Georgia, serif; font-size: 30px; color: var(--accent); }
+.reminder {
+  display: flex; flex-direction: column; gap: 2px;
+  text-decoration: none; color: var(--accent-ink);
+  background: var(--accent);
+  border-radius: 16px; padding: 12px 16px; margin-bottom: 10px;
+}
+.reminder span { font-size: 14px; opacity: 0.9; }
+.reminder.soft { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--accent-soft); }
+.reminder.soft span { color: var(--accent); opacity: 1; }
+a.card { display: block; text-decoration: none; color: inherit; }
+.mini-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.mini-stats div { background: var(--bg); border-radius: 12px; padding: 10px 6px; text-align: center; }
+.mini-stats b { display: block; font-size: 19px; }
+.mini-stats small { font-size: 11px; line-height: 1.2; display: block; }
+.menu-today div { display: grid; grid-template-columns: 70px 1fr; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+.menu-today div:first-child { border-top: 0; }
+.menu-today span { font-size: 14px; color: var(--muted); }
+.menu-today p { margin: 0; font-size: 15px; }
+.focus { font-family: ui-serif, "New York", Georgia, serif; font-style: italic; font-size: 17px; color: var(--accent); }
+.check.done > span:last-child, .goal.done textarea { text-decoration: line-through; color: var(--muted); }
+.progress { height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; }
+.progress i { display: block; height: 100%; background: var(--green); border-radius: 99px; }
+.more-links { background: var(--card); border-radius: var(--radius); overflow: hidden; margin-bottom: 14px; }
+.more-links a { display: flex; justify-content: space-between; padding: 14px 16px; text-decoration: none; color: var(--ink); border-top: 1px solid var(--line); font-size: 15px; }
+.more-links a:first-child { border-top: 0; }
+.more-links span { color: var(--muted); }
+
+/* Mi año */
+.segmented { display: flex; background: var(--accent-soft); border-radius: 12px; padding: 3px; margin-bottom: 14px; }
+.segmented a { flex: 1; text-align: center; padding: 8px; border-radius: 10px; text-decoration: none; color: var(--accent); font-size: 15px; font-weight: 600; }
+.segmented a.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.08); }
+.word-card { text-align: center; }
+.word-card label { font-size: 14px; color: var(--muted); }
+.word-input {
+  display: block; width: 100%; margin: 6px 0 8px;
+  border: 0; background: none; outline: none; text-align: center;
+  font-family: ui-serif, "New York", Georgia, serif; font-style: italic;
+  font-size: 34px; color: var(--accent);
+}
+.word-input::placeholder { color: var(--line); }
+.vision-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+.vtile {
+  aspect-ratio: 3 / 4; border: 0; border-radius: 10px; padding: 8px;
+  background: var(--bg) center / cover no-repeat;
+  font: inherit; cursor: pointer; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+.vtile.quote { background: #F1E8DE; color: #3A2E2A; }
+.vtile.quote span { font-family: ui-serif, "New York", Georgia, serif; font-style: italic; font-size: 14px; line-height: 1.25; }
+.vtile.add { border: 1.5px dashed var(--line); background: none; color: var(--accent); font-size: 14px; font-weight: 600; }
+.quote-input { margin: 12px 0; font-family: ui-serif, "New York", Georgia, serif; font-style: italic; font-size: 18px; overflow: auto; }
+.intro { margin: 0 4px 12px; }
+.area-head { display: flex; align-items: center; gap: 8px; }
+.title-input {
+  flex: 1; border: 0; background: none; outline: none; padding: 0;
+  font: inherit; font-family: ui-serif, "New York", Georgia, serif; font-size: 21px; color: var(--ink);
+}
+.area > .muted { margin: 2px 0 8px; }
+.goal { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+.goal .check { padding: 10px 0 0; }
+.goal textarea { flex: 1; }
+.goal .icon-btn { margin-top: 6px; }
+.month-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; scrollbar-width: none; }
+.month-chips::-webkit-scrollbar { display: none; }
+.month-chips .chip { text-decoration: none; flex-shrink: 0; }
+.actions.tight { margin: 4px 0 0; }
+.actions.tight .btn { flex: initial; }
+a.link { text-decoration: none; }

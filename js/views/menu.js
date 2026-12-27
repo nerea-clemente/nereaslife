@@ -1,9 +1,8 @@
 import { state, save, MENU_SLOTS } from '../store.js';
 import { today, addDays, mondayOf, rangeLabel, WEEKDAYS, shortDate } from '../dates.js';
-import { esc, bind, autoGrow, sheet, toast } from '../ui.js';
+import { esc, bind, autoGrow, sheet, toast, rerender } from '../ui.js';
 import { parseMenuText } from '../menuparse.js';
 
-const rerender = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
 
 function emptyMenu() {
   return { days: Array.from({ length: 7 }, () => ({})), notes: '' };

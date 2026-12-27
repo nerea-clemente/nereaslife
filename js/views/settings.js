@@ -1,9 +1,8 @@
 import { state, save, flush, MOMENTS, uid, exportBackup, replaceState } from '../store.js';
 import { today, diffDays, iso } from '../dates.js';
-import { esc, bind, toast, shareFile } from '../ui.js';
+import { esc, bind, toast, shareFile, rerender } from '../ui.js';
 import { allPhotos, putPhoto, blobToDataURL } from '../photos.js';
 
-const rerender = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
 
 export function renderSettings(view) {
   const st = state.settings;
@@ -59,7 +58,7 @@ export function renderSettings(view) {
       </div>
     </section>
 
-    <p class="muted small center">Nereas Life · versión 0.1</p>
+    <p class="muted small center">Nereas Life · versión 0.3</p>
   `;
 
   bind(view, { day: () => st });

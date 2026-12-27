@@ -2,7 +2,7 @@
   "name": "Nereas Life",
   "short_name": "Nereas Life",
   "lang": "es",
-  "start_url": "./#/hoy",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#FAF6F1",

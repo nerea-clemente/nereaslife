@@ -65,6 +65,12 @@ export function bind(root, targets, onChange) {
   });
 }
 
+// Vuelve a pintar la pantalla actual. keep=true mantiene la posición del scroll.
+export function rerender(keep = true) {
+  window.__keepScroll = keep;
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+}
+
 export function toast(msg) {
   let t = document.getElementById('toast');
   if (!t) {

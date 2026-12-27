@@ -1,3 +1,5 @@
+import { renderHome } from './views/home.js';
+import { renderYear } from './views/year.js';
 import { renderToday } from './views/today.js';
 import { renderCycle } from './views/cycle.js';
 import { renderMenu } from './views/menu.js';
@@ -6,7 +8,9 @@ import { renderSettings } from './views/settings.js';
 import { flush } from './store.js';
 
 const routes = {
+  inicio: renderHome,
   hoy: renderToday,
+  ano: renderYear,
   ciclo: renderCycle,
   menu: renderMenu,
   informe: renderReport,
@@ -20,12 +24,13 @@ function route() {
   flush();
   const hash = location.hash.replace(/^#\/?/, '');
   const [path, query = ''] = hash.split('?');
-  const name = routes[path] ? path : 'hoy';
+  const name = routes[path] ? path : 'inicio';
   const params = new URLSearchParams(query);
 
   const view = document.createElement('div');
   view.className = `view view-${name}`;
-  const keepScroll = name === lastRoute && name === 'ciclo';
+  const keepScroll = name === lastRoute && (name === 'ciclo' || window.__keepScroll);
+  window.__keepScroll = false;
   const y = window.scrollY;
   routes[name](view, params);
   main.replaceChildren(view);

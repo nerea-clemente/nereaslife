@@ -46,6 +46,7 @@ export function defaultState() {
     days: {},
     cycle: { days: {} },
     menus: {},
+    plan: { years: {} },
   };
 }
 
@@ -70,6 +71,7 @@ function migrate(data) {
     cycle: { days: {}, ...(data.cycle || {}) },
     days: data.days || {},
     menus: data.menus || {},
+    plan: { years: {}, ...(data.plan || {}) },
   };
 }
 
