@@ -28,8 +28,8 @@ function route() {
   const params = new URLSearchParams(query);
 
   const view = document.createElement('div');
-  view.className = `view view-${name}`;
   const keepScroll = name === lastRoute && (name === 'ciclo' || window.__keepScroll);
+  view.className = `view view-${name}${keepScroll ? ' still' : ''}`;
   window.__keepScroll = false;
   const y = window.scrollY;
   routes[name](view, params);

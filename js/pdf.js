@@ -81,8 +81,8 @@ export async function buildReport(from, to, { photos = true } = {}) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const W = doc.internal.pageSize.getWidth();
   const M = 14;
-  const plum = [122, 78, 109];
-  const soft = [246, 239, 244];
+  const plum = [110, 42, 58];
+  const soft = [244, 240, 232];
   const ink = [46, 42, 43];
   const muted = [130, 120, 124];
   const cs = stats();
@@ -151,7 +151,7 @@ export async function buildReport(from, to, { photos = true } = {}) {
         startY: y,
         margin: { left: M, right: M },
         theme: 'grid',
-        styles: { fontSize: 9, cellPadding: 2, textColor: ink, lineColor: [225, 215, 221], lineWidth: 0.2, valign: 'top' },
+        styles: { fontSize: 9, cellPadding: 2, textColor: ink, lineColor: [227, 220, 209], lineWidth: 0.2, valign: 'top' },
         headStyles: { fillColor: soft, textColor: plum, fontStyle: 'bold' },
         columnStyles: { 0: { cellWidth: 28, fontStyle: 'bold' }, 1: { cellWidth: 15 }, 3: { cellWidth: 26 } },
         head: [['', 'Hora', 'Qué he comido', 'Cómo me sentó']],
@@ -208,7 +208,7 @@ export async function buildReport(from, to, { photos = true } = {}) {
         startY: y,
         margin: { left: M, right: M },
         theme: 'grid',
-        styles: { fontSize: 9, cellPadding: 2, textColor: ink, lineColor: [225, 215, 221], lineWidth: 0.2 },
+        styles: { fontSize: 9, cellPadding: 2, textColor: ink, lineColor: [227, 220, 209], lineWidth: 0.2 },
         columnStyles: { 0: { cellWidth: 28, fontStyle: 'bold', textColor: plum } },
         body: lines,
       });

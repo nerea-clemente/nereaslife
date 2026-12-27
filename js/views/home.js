@@ -4,6 +4,7 @@ import { infoFor } from '../cycle.js';
 import { peekYear, getYear, getMonth, goalStats, defaultPlanYear, isFirstSunday, MONTHS_CAP } from '../plan.js';
 import { plannedMeals } from './today.js';
 import { esc, bind } from '../ui.js';
+import { photoURL } from '../photos.js';
 
 function greeting() {
   const h = new Date().getHours();
@@ -28,6 +29,7 @@ export function renderHome(view) {
   const PY = peekYear(planYear);
   const word = PY?.word;
   const gs = goalStats(PY);
+  const heroId = PY?.vision?.find((v) => v.type === 'photo')?.id;
 
   // Pasos del mes en curso (del año en curso).
   const thisYear = peekYear(now.getFullYear());
@@ -36,17 +38,17 @@ export function renderHome(view) {
 
   const reminders = [];
   if (now.getDay() === 5) {
-    reminders.push(`<a class="reminder" href="#/informe"><b>Hoy es viernes</b><span>Crea el PDF de la semana para tu coach ›</span></a>`);
+    reminders.push(`<a class="reminder" href="#/informe"><div><b>Hoy es viernes</b><span>Crea el PDF de la semana para tu coach</span></div><i>›</i></a>`);
   }
   if (isFirstSunday(now)) {
-    reminders.push(`<a class="reminder" href="#/ano?y=${now.getFullYear()}&t=meses&m=${month}"><b>Primer domingo del mes</b><span>Media hora para revisar, ajustar y celebrar ›</span></a>`);
+    reminders.push(`<a class="reminder" href="#/ano?y=${now.getFullYear()}&t=meses&m=${month}"><div><b>Primer domingo del mes</b><span>Media hora para revisar, ajustar y celebrar</span></div><i>›</i></a>`);
   }
   if (!PY || (!PY.word && !gs.total)) {
-    reminders.push(`<a class="reminder soft" href="#/ano?y=${planYear}"><b>Empieza tu ${planYear}</b><span>Elige tu palabra del año y tus objetivos ›</span></a>`);
+    reminders.push(`<a class="reminder soft" href="#/ano?y=${planYear}"><div><b>Empieza tu ${planYear}</b><span>Elige tu palabra del año y tus objetivos</span></div><i>›</i></a>`);
   }
   const lastBackup = st.lastBackup ? diffDays(t, iso(new Date(st.lastBackup))) : null;
   if (Object.keys(state.days).length > 3 && (lastBackup == null || lastBackup > 14)) {
-    reminders.push(`<a class="reminder soft" href="#/ajustes"><b>Haz una copia de seguridad</b><span>${lastBackup == null ? 'Aún no tienes ninguna' : `La última fue hace ${lastBackup} días`} ›</span></a>`);
+    reminders.push(`<a class="reminder soft" href="#/ajustes"><div><b>Haz una copia de seguridad</b><span>${lastBackup == null ? 'Aún no tienes ninguna' : `La última fue hace ${lastBackup} días`}</span></div><i>›</i></a>`);
   }
 
   const planned = MENU_SLOTS.filter((s) => plan[s.id]);
@@ -62,7 +64,9 @@ export function renderHome(view) {
       </a>
     </header>
 
-    ${word ? `<a class="word-banner" href="#/ano?y=${planYear}"><span>Tu palabra para ${planYear}</span><em>${esc(word)}</em></a>` : ''}
+    ${heroId
+      ? `<a class="hero" href="#/ano?y=${planYear}" data-hero="${esc(heroId)}">${word ? `<div class="hero-text"><span>Tu palabra para ${planYear}</span><em>${esc(word)}</em></div>` : ''}</a>`
+      : word ? `<a class="word-banner" href="#/ano?y=${planYear}"><span>Tu palabra para ${planYear}</span><em>${esc(word)}</em></a>` : ''}
 
     ${reminders.join('')}
 
@@ -107,6 +111,13 @@ export function renderHome(view) {
       <a href="#/ajustes">Ajustes y copia de seguridad <span>›</span></a>
     </nav>
   `;
+
+  if (heroId) {
+    photoURL(heroId).then((url) => {
+      const h = view.querySelector('.hero');
+      if (url && h) h.style.backgroundImage = `url('${url}')`;
+    });
+  }
 
   if (thisYear) {
     bind(view, { day: () => getYear(now.getFullYear()) }, (node) => {
