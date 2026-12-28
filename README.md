@@ -12,6 +12,7 @@ Los datos se guardan solo en el propio móvil (no hay servidor ni cuentas). Desd
 - **Agenda**: citas y recordatorios, con opción de añadirlos al calendario del iPhone para que avise.
 - **Ciclo**: calendario, historial y estadísticas con todos los ciclos. Si son irregulares, la previsión es orientativa y no se muestra ventana fértil.
 - **Menú y compra**: menú semanal (se puede pegar el texto del PDF) y lista de la compra que sale sola del menú.
+- **Dinero**: gastos e ingresos, presupuesto por categorías, gastos fijos que se apuntan cada mes con un toque y metas de ahorro con cuánto apartar al mes. Moneda configurable, con equivalente en otra.
 - **Mi año**: palabra del año, tablero de visión, objetivos por áreas y plan mensual.
 - **Informe**: PDF del periodo elegido para compartir con la coach.
 - **Ajustes**: suplementos y horas de aviso (se añaden al calendario del iPhone), agua, hábitos, ciclo, copia de seguridad e importación de reglas.
@@ -37,5 +38,4 @@ Al publicar cambios, sube `VERSION` en `sw.js` para que el móvil recoja la vers
 - Ánimo y energía diarios
 - Entrenos: rutinas, series y pesos
 - Medidas y peso, fotos de progreso
-- Finanzas: gastos, presupuesto mensual
 - Diario personal y gratitud

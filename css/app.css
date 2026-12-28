@@ -614,3 +614,41 @@ textarea.paste { margin: 12px 0; font-size: 15px; min-height: 170px; overflow: a
 .reminders-label { margin-top: 24px; }
 .steps-list { padding-left: 20px; margin: 8px 0 12px; }
 .steps-list li { margin-bottom: 6px; }
+
+/* Dinero */
+.money-add { margin-bottom: 16px; }
+.money-hero { margin-bottom: 16px; }
+.money-hero small { display: block; font-size: 13px; }
+.money-hero b { font-family: var(--serif); font-weight: 400; font-size: 44px; line-height: 1.1; letter-spacing: -0.01em; }
+.money-hero.small b { font-size: 32px; }
+.money-hero.small { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.money-hero .alt, .alt { font-family: var(--sans); font-size: 14px; color: var(--muted); font-weight: 400; }
+.neg { color: var(--period) !important; }
+.progress.over i { background: var(--period); }
+.progress.near i { background: var(--secondary); }
+.budget-total { margin-bottom: 16px; }
+.budget-total p { margin-top: 8px; }
+.cat-row { padding: 10px 0; border-top: 1px solid var(--line); }
+.cat-top { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; margin-bottom: 6px; }
+.cat-top span:last-child { font-variant-numeric: tabular-nums; }
+.tx { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-top: 1px solid var(--line); padding: 12px 0; cursor: pointer; }
+.row-label + .tx, .card-head + .tx { border-top: 0; padding-top: 4px; }
+.tx-main b { display: block; font-weight: 500; font-size: 15px; }
+.tx-main small { font-size: 13px; }
+.tx-amount { font-variant-numeric: tabular-nums; font-weight: 500; white-space: nowrap; }
+.tx-amount.ingreso { color: var(--secondary); }
+.tx-amount.ahorro { color: var(--olive); }
+.fixed-total { margin-top: 8px; }
+.goal-meta { margin-top: 10px; }
+.money-settings { margin: 8px auto 0; display: block; }
+.amount-field { display: flex; align-items: baseline; gap: 8px; margin: 8px 0 16px; }
+.amount-field .field { font-family: var(--serif); font-size: 40px; padding: 6px 12px; }
+.amount-field span { font-size: 24px; color: var(--muted); }
+.budget-row { display: grid; grid-template-columns: 1fr 96px 28px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.fixed-row { display: grid; grid-template-columns: 1fr 90px 28px; gap: 8px; align-items: center; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.fixed-row select { grid-column: 1; font-size: 15px; }
+.fixed-row [data-fday] { grid-column: 2; width: 90px; }
+.fixed-row .icon-btn { grid-column: 3; grid-row: 1; }
+.mini-stats.three { grid-template-columns: repeat(3, 1fr); }
+.mini-stats.three b { font-size: 18px; }
+.money-stats b { font-size: 17px; white-space: nowrap; }
