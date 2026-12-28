@@ -652,3 +652,18 @@ textarea.paste { margin: 12px 0; font-size: 15px; min-height: 170px; overflow: a
 .mini-stats.three { grid-template-columns: repeat(3, 1fr); }
 .mini-stats.three b { font-size: 18px; }
 .money-stats b { font-size: 17px; white-space: nowrap; }
+
+/* Importar extracto */
+.upload-statement { margin: -4px 0 16px; font-size: 14px; }
+.cat-top small { font-size: 12px; margin-left: 4px; }
+.import-totals { font-size: 14px; font-weight: 500; margin: 8px 0 12px; }
+.import-list { border-top: 1px solid var(--line); }
+.import-row { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.import-row .check { padding: 2px 0 0; }
+.import-row.off { opacity: 0.45; }
+.import-main b { display: block; font-weight: 500; font-size: 14px; word-break: break-word; }
+.import-main small { display: block; font-size: 12px; margin: 2px 0 6px; }
+.import-main select { font-size: 14px; padding: 6px 28px 6px 10px; }
+.income-tag { color: var(--secondary) !important; }
+.cat-top span:first-child small { display: block; margin-left: 0; }
+.cat-top { align-items: flex-start; }

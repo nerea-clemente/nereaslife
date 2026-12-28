@@ -22,6 +22,10 @@ export const CURRENCIES = [
   { id: 'GBP', symbol: '£', name: 'Libra' },
   { id: 'USD', symbol: '$', name: 'Dólar' },
   { id: 'CHF', symbol: 'CHF', name: 'Franco suizo' },
+  { id: 'PLN', symbol: 'zł', name: 'Esloti' },
+  { id: 'MXN', symbol: '$', name: 'Peso mexicano' },
+  { id: 'CAD', symbol: '$', name: 'Dólar canadiense' },
+  { id: 'AUD', symbol: '$', name: 'Dólar australiano' },
 ];
 
 export function money() {
@@ -83,3 +87,43 @@ export function goalPlan(g, from = new Date()) {
   }
   return { saved, left, months, perMonth: months ? left / months : null, pct: g.target ? Math.min(100, Math.round((saved / g.target) * 100)) : 0 };
 }
+
+// Clasificación de movimientos importados del banco.
+const KEYWORDS = [
+  ['super', /\b(lidl|aldi|mercadona|carrefour|dia\b|alcampo|eroski|consum|coop|spar|tesco|sainsbury|supermerc|supermarket|grocer|market|hipercor|el corte ingles super)/],
+  ['fuera', /\b(restaur|cafe|caf[eé]|coffee|starbucks|mcdonald|burger|kfc|pizza|sushi|bar\b|cervec|bakery|panader|wolt|just ?eat|glovo|uber ?eats|deliveroo|too good to go)/],
+  ['transporte', /\b(uber(?! ?eats)|bolt|cabify|taxi|metro|renfe|bus\b|train|tren|parking|aparcamiento|gasolin|shell|repsol|cepsa|bp\b|esso|fuel)/],
+  ['suscripciones', /\b(netflix|spotify|hbo|max\.com|disney|prime video|amazon prime|apple\.com|icloud|itunes|youtube|google (one|storage)|chatgpt|openai|adobe|canva|audible|patreon|dropbox)/],
+  ['salud', /\b(farmacia|pharmacy|sephora|druni|douglas|primor|rituals|lush|clinic|cl[ií]nica|dentist|dental|fisio|physio|gym|fitness|yoga|pilates|peluquer|hair|nails|u[ñn]as)/],
+  ['ropa', /\b(zara|h&m|h & m|hm\.com|mango|cos\b|arket|uniqlo|primark|zalando|pull ?& ?bear|bershka|stradivarius|massimo dutti|asos|vinted|nike|adidas|& other stories)/],
+  ['viajes', /\b(ryanair|vueling|iberia|easyjet|norwegian|sas\b|klm|lufthansa|air ?france|booking\.com|airbnb|hotel|hostel|expedia|skyscanner|aena|airport)/],
+  ['casa', /\b(ikea|jysk|leroy|bauhaus|alquiler|rent\b|electric|luz\b|iberdrola|endesa|naturgy|agua\b|internet|fibra|movistar|vodafone|orange|seguro|insurance|comunidad)/],
+  ['ocio', /\b(cine|cinema|teatro|theatre|museo|museum|concert|ticketmaster|entradas|bowling|libreria|bookstore|fnac|steam|playstation|nintendo)/],
+];
+
+export function merchantKey(text) {
+  return String(text).toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/\b(compra|compra tarj\.?|tarj\.?|pago|card|visa|mastercard|pos|purchase|nota)\b/g, ' ')
+    .replace(/[^a-z& ]+/g, ' ').replace(/\s+/g, ' ').trim()
+    .split(' ').slice(0, 3).join(' ');
+}
+
+export function categorize(text) {
+  const m = money();
+  const k = merchantKey(text);
+  if (k && m.rules?.[k]) return m.rules[k];
+  const n = String(text).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  for (const [cat, rx] of KEYWORDS) if (rx.test(n) && m.categories.some((c) => c.id === cat)) return cat;
+  return 'otros';
+}
+
+export function learnRule(text, cat) {
+  const m = money();
+  const k = merchantKey(text);
+  if (!k) return;
+  m.rules ||= {};
+  m.rules[k] = cat;
+}
+
+export const looksLikeTransfer = (text) => /\b(traspaso|transfer(encia)? (a|entre) (mis|cuentas)|own account|savings|ahorro)/i.test(text);
