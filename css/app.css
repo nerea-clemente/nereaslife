@@ -1,32 +1,33 @@
 /* Nereas Life · estilo
-   Editorial y sobrio: marfil y porcelana, granate solo como acento.
+   Agenda personal editorial: marfil y porcelana, navy grisáceo como color principal.
    Títulos en Instrument Serif; interfaz y datos en Inter.
-   Espacios: 4 · 8 · 12 · 16 · 24 · 32. Radios: 6 (pequeño) · 10 (campos y botones). */
+   Espacios: 4 · 8 · 12 · 16 · 24 · 32. Radios: 6 (pequeño) · 10 (campos y botones) · 12 (tarjetas). */
 
 @font-face { font-family: "Instrument Serif"; src: url("../fonts/instrument-serif.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "Instrument Serif"; src: url("../fonts/instrument-serif-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
 @font-face { font-family: "Inter"; src: url("../fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
 
 :root {
-  --burgundy: #641A2D;
-  --wine: #381820;
-  --bg: #F5F1EB;
-  --surface: #FCFAF7;
-  --sunk: #EEE9E1;
-  --ink: #231A1C;
-  --ink-2: #554A4C;
-  --muted: #827E72;
-  --line: #E4DDD3;
-  --accent: #641A2D;
-  --accent-ink: #FCFAF7;
-  --accent-soft: #F0E6E5;
-  --header: #641A2D;
-  --header-ink: #FCFAF7;
-  --period: #9E3A4C;
-  --period-soft: #EFDDDD;
-  --fertile: #E7E8E6;
-  --fertile-ink: #5D6A70;
-  --olive: #827E72;
+  --navy: #202E43;
+  --slate: #46586E;
+  --bg: #F3F0EA;
+  --surface: #FCFBF8;
+  --sunk: #ECE8E0;
+  --ink: #1E2633;
+  --ink-2: #4A5463;
+  --muted: #8A8F86;
+  --line: #E3DED5;
+  --accent: #202E43;
+  --accent-ink: #FCFBF8;
+  --accent-soft: #E6E8EB;
+  --secondary: #46586E;
+  --header: #202E43;
+  --header-ink: #F3F0EA;
+  --period: #A0616A;
+  --period-soft: #EFE0DF;
+  --fertile: #E3E7EA;
+  --fertile-ink: #46586E;
+  --olive: #969C91;
   --r: 10px;
   --r-s: 6px;
   --tab-h: 62px;
@@ -37,22 +38,23 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #171012;
-    --surface: #201719;
-    --sunk: #2A1F22;
-    --ink: #F4EEE7;
-    --ink-2: #D2C8C0;
-    --muted: #A29D91;
-    --line: #362A2D;
-    --accent: #D8A4AE;
-    --accent-ink: #231418;
-    --accent-soft: #3A272C;
-    --header: #381820;
-    --header-ink: #F4EEE7;
-    --period: #D97F8E;
-    --period-soft: #45282E;
-    --fertile: #2A2F33;
-    --fertile-ink: #A9B7BF;
+    --bg: #12171F;
+    --surface: #18202B;
+    --sunk: #212A36;
+    --ink: #EFEBE4;
+    --ink-2: #C9C6BF;
+    --muted: #979C93;
+    --line: #2A3441;
+    --accent: #C9D3E0;
+    --accent-ink: #18202B;
+    --accent-soft: #263142;
+    --secondary: #7D8DA2;
+    --header: #1A2534;
+    --header-ink: #EFEBE4;
+    --period: #D4949B;
+    --period-soft: #3A2C33;
+    --fertile: #243040;
+    --fertile-ink: #A9B8CA;
   }
 }
 
@@ -496,3 +498,50 @@ textarea.paste { margin: 12px 0; font-size: 15px; min-height: 170px; overflow: a
 .view.still { animation: none; }
 @keyframes fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .view, .sheet { animation: none; } }
+
+
+/* Tarjetas planas con borde sutil */
+.card, .summary, .cycle-summary {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 12px;
+}
+.cycle-summary { padding: 20px; }
+.segmented + .card, .segmented + .intro + .card, .segmented + .month-chips + .card { border-top: 1px solid var(--line); }
+.segmented { margin-bottom: 16px; }
+.month-chips { margin-bottom: 8px; }
+.banner { margin-bottom: 16px; }
+.quick { border-top: 0; padding: 8px 0 20px; }
+.reminder { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 20px; margin-bottom: 12px; }
+.reminder b { color: var(--ink); }
+.more-links { border-top: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0 20px; }
+.more-links a:last-child { border-bottom: 0; }
+.cycle-strip { padding: 0 0 16px; }
+
+/* Gráfico: navy si llegas a la meta, azul grisáceo si no */
+.bar-track i { background: var(--secondary); }
+.bar-track i.met { background: var(--accent); }
+.legend-key { display: inline-block; width: 8px; height: 8px; border-radius: 1px; background: var(--accent); margin-right: 2px; }
+.legend-key.low { background: var(--secondary); }
+.bars-legend { flex-wrap: wrap; gap: 6px 14px; }
+.bars-legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Diario: tira de la semana */
+.top .back-today { margin: 0; align-self: center; }
+.week-strip { display: grid; grid-template-columns: 20px repeat(7, 1fr) 20px; gap: 4px; align-items: stretch; margin: -8px 0 16px; }
+.ws-arrow { border: 0; background: none; color: var(--muted); font-size: 20px; padding: 0; cursor: pointer; }
+.ws-day {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 0 6px; border: 1px solid var(--line); border-radius: var(--r);
+  background: var(--surface); color: var(--ink); font: inherit; cursor: pointer;
+}
+.ws-day small { font-size: 10px; color: var(--muted); }
+.ws-day b { font-family: var(--serif); font-weight: 400; font-size: 21px; line-height: 1.1; }
+.ws-day i { width: 4px; height: 4px; border-radius: 50%; background: transparent; }
+.ws-day i.has { background: var(--secondary); }
+.ws-day.is-today { border-color: var(--secondary); }
+.ws-day.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.ws-day.on small { color: var(--accent-ink); opacity: 0.7; }
+.ws-day.on i.has { background: var(--accent-ink); }

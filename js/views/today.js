@@ -1,5 +1,5 @@
-import { state, getDay, getCycleDay, peekCycleDay, MEAL_SLOTS, MOMENTS, save } from '../store.js';
-import { today, addDays, longDate, relativeName, nowTime, mondayOf, weekdayIndex } from '../dates.js';
+import { state, getDay, getCycleDay, peekCycleDay, peekDay, dayHasData, MEAL_SLOTS, MOMENTS, save } from '../store.js';
+import { today, addDays, longDate, relativeName, nowTime, mondayOf, weekdayIndex, WEEKDAYS } from '../dates.js';
 import { infoFor, FLOWS, SYMPTOMS } from '../cycle.js';
 import { esc, chips, scale, bind, autoGrow, toast, sheet } from '../ui.js';
 import { putPhoto, deletePhoto, photoURL, compress } from '../photos.js';
@@ -78,14 +78,23 @@ export function renderToday(view, params) {
 
   view.innerHTML = `
     <header class="top">
-      <button type="button" class="icon-btn" data-go="-1" aria-label="Día anterior">‹</button>
-      <div class="top-title">
+      <div class="top-title left">
         <h1>${relativeName(date)}</h1>
         <p>${longDate(date)}</p>
       </div>
-      <button type="button" class="icon-btn" data-go="1" aria-label="Día siguiente">›</button>
+      ${!isToday ? `<button type="button" class="back-today" data-today>Hoy</button>` : ''}
     </header>
-    ${!isToday ? `<button type="button" class="back-today" data-today>Volver a hoy</button>` : ''}
+    <nav class="week-strip" aria-label="Semana">
+      <button type="button" class="ws-arrow" data-go="-7" aria-label="Semana anterior">‹</button>
+      ${Array.from({ length: 7 }, (_, i) => {
+        const d = addDays(mondayOf(date), i);
+        const rec = peekDay(d);
+        return `<button type="button" class="ws-day ${d === date ? 'on' : ''} ${d === today() ? 'is-today' : ''}" data-date="${d}" aria-label="${longDate(d)}">
+          <small>${WEEKDAYS[i].slice(0, 3)}</small><b>${Number(d.slice(8))}</b><i class="${rec && dayHasData(rec) ? 'has' : ''}"></i>
+        </button>`;
+      }).join('')}
+      <button type="button" class="ws-arrow" data-go="7" aria-label="Semana siguiente">›</button>
+    </nav>
 
     <a class="cycle-strip phase-${info ? info.phase.id : 'none'}" href="#/ciclo">${cycleLine}</a>
 
@@ -239,6 +248,8 @@ export function renderToday(view, params) {
     const t = e.target;
     const go = t.closest('[data-go]');
     if (go) return navigate(addDays(date, Number(go.dataset.go)));
+    const pick = t.closest('[data-date]');
+    if (pick) return navigate(pick.dataset.date);
     if (t.closest('[data-today]')) return navigate(today());
     const now = t.closest('[data-now]');
     if (now) {

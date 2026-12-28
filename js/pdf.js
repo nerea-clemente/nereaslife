@@ -81,10 +81,10 @@ export async function buildReport(from, to, { photos = true } = {}) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const W = doc.internal.pageSize.getWidth();
   const M = 14;
-  const plum = [100, 26, 45];
-  const soft = [245, 241, 235];
+  const plum = [32, 46, 67];
+  const soft = [243, 240, 234];
   const ink = [46, 42, 43];
-  const muted = [130, 126, 114];
+  const muted = [138, 143, 134];
   const cs = stats();
 
   // Cabecera

@@ -105,7 +105,7 @@ export function renderHome(view) {
 
     <section class="card">
       <form class="capture" data-capture>
-        <input type="text" placeholder="Apunta una idea y ordénala luego" aria-label="Apuntar una idea" enterkeyhint="done">
+        <input type="text" placeholder="Apunta una idea…" aria-label="Apuntar una idea" enterkeyhint="done">
         <button type="submit" aria-label="Guardar">+</button>
       </form>
       ${inbox.length ? `<div class="inbox">${inbox.slice(0, 6).map((n) => `
@@ -126,12 +126,12 @@ export function renderHome(view) {
       <div class="bars" data-goal="${fmtSteps(goal)}">
         ${week.map((w) => `
           <div class="bar ${w.d === t ? 'is-today' : ''}">
-            <div class="bar-track">${w.steps != null ? `<i style="height:${Math.max(2, Math.round((w.steps / maxSteps) * 100))}%"></i>` : '<i class="empty"></i>'}</div>
+            <div class="bar-track">${w.steps != null ? `<i class="${w.steps >= goal ? 'met' : ''}" style="height:${Math.max(2, Math.round((w.steps / maxSteps) * 100))}%"></i>` : '<i class="empty"></i>'}</div>
             <small>${WEEKDAYS_SHORT[weekdayIndex(w.d)]}</small>
             <b class="gym-dot ${w.gym ? '' : 'off'}"></b>
           </div>`).join('')}
       </div>
-      <p class="muted small bars-legend"><b class="gym-dot"></b> Gimnasio: ${gymDays} ${gymDays === 1 ? 'día' : 'días'}</p>
+      <p class="muted small bars-legend"><span><i class="legend-key"></i>10.000 o más</span><span><i class="legend-key low"></i>Menos</span><span><b class="gym-dot"></b>Gimnasio: ${gymDays} ${gymDays === 1 ? 'día' : 'días'}</span></p>
     </section>
 
     ${PY && gs.total ? `
