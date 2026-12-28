@@ -127,3 +127,21 @@ export async function shareFile(blob, filename, title) {
   downloadFile(blob, filename);
   return 'downloaded';
 }
+
+// Comparte texto (WhatsApp, Notas…). Si no se puede, lo copia.
+export async function shareText(title, text) {
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, text });
+      return;
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('Lista copiada');
+  } catch {
+    toast('No se ha podido compartir');
+  }
+}

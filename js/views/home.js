@@ -4,6 +4,9 @@ import { infoFor } from '../cycle.js';
 import { peekYear, getYear, getMonth, goalStats, defaultPlanYear, isFirstSunday, MONTHS_CAP } from '../plan.js';
 import { plannedMeals } from './today.js';
 import { esc, bind, rerender } from '../ui.js';
+import { waterHtml, bindWater } from '../water.js';
+import { habitsHtml, bindHabits } from '../habits.js';
+import { upcoming, whenLabel } from './agenda.js';
 
 const QUOTES = [
   'Las mañanas lentas también cuentan.',
@@ -74,6 +77,7 @@ export function renderHome(view) {
   const fmtSteps = (n) => n.toLocaleString('es-ES', { useGrouping: 'always' });
 
   const inbox = state.inbox || [];
+  const soon = upcoming(14).slice(0, 3);
   const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 
   view.innerHTML = `
@@ -98,10 +102,22 @@ export function renderHome(view) {
 
     <nav class="quick" aria-label="Accesos rápidos">
       <a href="#/hoy?f=comidas">${icon('<path d="M4 12h16a8 8 0 0 1-16 0z M8 8c0-2 2-2 2-4 M13 8c0-2 2-2 2-4"/>')}Comida</a>
-      <a href="#/ciclo">${icon('<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/>')}Regla</a>
-      <a href="#/hoy?f=pasos">${icon('<path d="M8 4c1.7 0 2.5 1.8 2.5 4S9.7 12 8 12 5.5 10.2 5.5 8 6.3 4 8 4z M16 8c1.7 0 2.5 1.8 2.5 4S17.7 16 16 16s-2.5-1.8-2.5-4S14.3 8 16 8z M6 15h4 M14 19h4"/>')}Pasos</a>
+      <a href="#/compra">${icon('<path d="M5 8h14l-1.5 12h-11z M9 8V6a3 3 0 0 1 6 0v2"/>')}Compra</a>
+      <a href="#/patrones">${icon('<path d="M4 19h16 M7 16V11 M12 16V6 M17 16v-3"/>')}Patrones</a>
       <a href="#/informe">${icon('<path d="M6 3h9l3 3v15H6z M9 13l2 2 4-4"/>')}Informe</a>
+      <a href="#/ano?y=${planYear}">${icon('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>')}Mi ${planYear}</a>
     </nav>
+
+    ${soon.length ? `
+    <a class="card" href="#/agenda">
+      <div class="card-head"><h2>Próximo</h2><span class="link">Agenda ›</span></div>
+      ${soon.map((e) => `<div class="soon"><span>${whenLabel(e.on)}</span><p>${e.time ? `${e.time} · ` : ''}${esc(e.title)}</p></div>`).join('')}
+    </a>` : ''}
+
+    <section class="card">
+      <div class="card-head"><h2>Agua</h2></div>
+      ${waterHtml(t)}
+    </section>
 
     <section class="card">
       <form class="capture" data-capture>
@@ -120,6 +136,12 @@ export function renderHome(view) {
         ? `<div class="menu-today">${planned.map((s) => `<div><span>${s.name}</span><p>${esc(plan[s.id])}</p></div>`).join('')}</div>`
         : `<p class="muted small">No hay menú para hoy. <a class="link" href="#/menu">Añadir el menú de la semana</a></p>`}
     </section>
+
+    ${(st.habits || []).length ? `
+    <section class="card">
+      <div class="card-head"><h2>Hábitos</h2></div>
+      ${habitsHtml(t)}
+    </section>` : ''}
 
     <section class="card">
       <div class="card-head"><h2>Esta semana</h2><span class="count">${avgSteps != null ? `${fmtSteps(avgSteps)} pasos de media` : ''}</span></div>
@@ -175,6 +197,9 @@ export function renderHome(view) {
     flush();
     rerender();
   });
+
+  bindWater(view);
+  bindHabits(view);
 
   if (thisYear) {
     bind(view, { day: () => getYear(now.getFullYear()) }, (node) => {

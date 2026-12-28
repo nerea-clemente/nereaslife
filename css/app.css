@@ -545,3 +545,72 @@ textarea.paste { margin: 12px 0; font-size: 15px; min-height: 170px; overflow: a
 .ws-day.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .ws-day.on small { color: var(--accent-ink); opacity: 0.7; }
 .ws-day.on i.has { background: var(--accent-ink); }
+
+/* Agua */
+.water { display: grid; grid-template-columns: auto 1fr; gap: 12px 14px; align-items: center; }
+.owalas { display: flex; gap: 6px; align-items: flex-end; }
+.owala { position: relative; width: 20px; height: 40px; border: 1.5px solid var(--accent); border-radius: 5px 5px 7px 7px; overflow: hidden; margin-top: 6px; }
+.owala::before { content: ""; position: absolute; top: -1px; left: 50%; transform: translateX(-50%); width: 8px; height: 4px; background: var(--accent); border-radius: 0 0 2px 2px; }
+.owala i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--secondary); opacity: 0.85; transition: height 0.2s; }
+.owala.extra { border-style: dashed; }
+.water-text b { display: block; font-weight: 500; font-size: 16px; }
+.water-text small { font-size: 13px; }
+.water-btns { grid-column: 1 / -1; display: flex; gap: 8px; }
+.water-btns .btn.small { margin: 0; flex: 1; }
+.water-btns .icon-btn { width: 40px; height: 38px; border-radius: var(--r); }
+.water-btns .icon-btn:disabled { opacity: 0.35; }
+
+/* Hábitos */
+.habit { gap: 12px; }
+.habit .habit-name { flex: 1; }
+.habit .streak { font-size: 12px; color: var(--secondary); white-space: nowrap; }
+.check.habit.done .habit-name { text-decoration: none; color: var(--ink); }
+
+/* Compra */
+.shop-section { margin-top: 8px; }
+.shop-section + .shop-section { margin-top: 16px; }
+.shop-item { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+.shop-item:last-of-type { border-bottom: 0; }
+.shop-item .check { flex: 1; }
+.shop-item.done .check > span:last-child { text-decoration: line-through; text-decoration-color: var(--muted); color: var(--muted); }
+.shop-section .capture { margin-top: 8px; }
+.shop-actions { margin-top: 20px; }
+.shop-actions .btn.small { margin-top: 0; }
+
+/* Patrones */
+.food-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.food-row:first-of-type { border-top: 0; padding-top: 0; }
+.food-row b { display: block; font-weight: 500; font-size: 15px; }
+.food-row small { font-size: 13px; }
+.rate { font-variant-numeric: tabular-nums; font-weight: 500; color: var(--period); }
+.rate.ok { color: var(--secondary); }
+.food-note { margin-top: 12px; }
+.factor { padding: 12px 0; border-top: 1px solid var(--line); }
+.factor-name { font-size: 14px; margin-bottom: 6px; }
+.pbar { display: grid; grid-template-columns: 52px 1fr 40px; gap: 10px; align-items: center; font-size: 13px; color: var(--muted); padding: 3px 0; }
+.pbar b { font-weight: 500; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.pbar-track { height: 6px; background: var(--sunk); border-radius: 1px; }
+.pbar-track i { display: block; height: 100%; background: var(--accent); border-radius: 1px; }
+
+/* Agenda */
+.add-event { margin: 0; }
+.cal-cell.has-event { font-weight: 600; }
+.event { display: grid; grid-template-columns: 74px 1fr; gap: 12px; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-top: 1px solid var(--line); padding: 12px 0; cursor: pointer; }
+.card-head + .event, h2 + .event { border-top: 0; padding-top: 0; }
+.event-time { font-size: 13px; color: var(--muted); padding-top: 2px; font-variant-numeric: tabular-nums; border-left: 2px solid var(--accent); padding-left: 10px; }
+.event-body b { display: block; font-weight: 500; font-size: 15px; }
+.event-body small { font-size: 13px; }
+.sheet .check { margin: 8px 0 12px; }
+.sheet-note { margin-top: 8px; text-align: center; }
+
+.quick { grid-template-columns: repeat(5, 1fr); }
+.soon { display: grid; grid-template-columns: 96px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.card-head + .soon { border-top: 0; padding-top: 0; }
+.soon span { color: var(--muted); font-size: 13px; padding-top: 2px; }
+.soon p { margin: 0; }
+
+/* Ajustes: hábitos, recordatorios, atajo */
+.habit-row { display: grid; grid-template-columns: 1fr 28px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.reminders-label { margin-top: 24px; }
+.steps-list { padding-left: 20px; margin: 8px 0 12px; }
+.steps-list li { margin-bottom: 6px; }

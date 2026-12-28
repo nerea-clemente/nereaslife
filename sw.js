@@ -1,5 +1,5 @@
 // Permite abrir la app sin conexión. Cambia VERSION al publicar cambios.
-const VERSION = 'v10';
+const VERSION = 'v11';
 const CACHE = `nereaslife-${VERSION}`;
 const FILES = [
   './',
@@ -18,6 +18,13 @@ const FILES = [
   'js/menuparse.js',
   'js/plan.js',
   'js/photos.js',
+  'js/ingredients.js',
+  'js/water.js',
+  'js/habits.js',
+  'js/ics.js',
+  'js/views/shopping.js',
+  'js/views/patterns.js',
+  'js/views/agenda.js',
   'js/views/home.js',
   'js/views/year.js',
   'js/views/today.js',

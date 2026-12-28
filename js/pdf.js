@@ -194,6 +194,14 @@ export async function buildReport(from, to, { photos = true } = {}) {
       if (d.gym?.done === false) mv.push('Gimnasio: no');
       if (d.steps != null) mv.push(`${fmt(d.steps, 0)} pasos`);
       if (mv.length) lines.push(['Movimiento', mv.join(' · ')]);
+      if (d.water) {
+        const ml = Number(state.settings.bottleMl) || 750;
+        lines.push(['Agua', `${fmt(d.water)} owalas (${fmt((d.water * ml) / 1000, 2)} L)`]);
+      }
+      const hb = (state.settings.habits || []).filter((h) => h.name);
+      if (hb.length && d.habits && Object.values(d.habits).some(Boolean)) {
+        lines.push(['Hábitos', hb.map((h) => `${h.name}: ${d.habits[h.id] ? 'sí' : 'no'}`).join(' · ')]);
+      }
     }
     if (c?.flow || c?.symptoms?.length) {
       const parts = [];

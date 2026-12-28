@@ -3,6 +3,8 @@ import { today, addDays, longDate, relativeName, nowTime, mondayOf, weekdayIndex
 import { infoFor, FLOWS, SYMPTOMS } from '../cycle.js';
 import { esc, chips, scale, bind, autoGrow, toast, sheet } from '../ui.js';
 import { putPhoto, deletePhoto, photoURL, compress } from '../photos.js';
+import { waterHtml, bindWater } from '../water.js';
+import { habitsHtml, bindHabits } from '../habits.js';
 
 export const FEELS = [
   { value: 'bien', label: 'Bien' },
@@ -34,6 +36,13 @@ export function plannedMeals(date) {
 export function renderToday(view, params) {
   const date = params.get('d') || today();
   const day = getDay(date);
+  // Pasos que llegan desde un atajo de Salud: #/hoy?pasos=8421
+  const incoming = Number(String(params.get('pasos') || '').replace(/\D/g, ''));
+  if (incoming) {
+    day.steps = incoming;
+    save();
+    setTimeout(() => toast(`${incoming.toLocaleString('es-ES')} pasos guardados`), 300);
+  }
   const cyc = peekCycleDay(date) || { flow: null, symptoms: [] };
   const info = infoFor(date);
   const plan = plannedMeals(date);
@@ -103,13 +112,18 @@ export function renderToday(view, params) {
       ${mealsHtml}
     </section>
 
+    <section class="card" id="agua">
+      <h2>Agua</h2>
+      ${waterHtml(date)}
+    </section>
+
     <section class="card">
       <div class="card-head"><h2>Suplementos y medicación</h2><span class="count" id="supp-count"></span></div>
       ${suppsHtml || '<p class="muted">Añade tus suplementos en Ajustes.</p>'}
     </section>
 
     <section class="card">
-      <h2>Digestión</h2>
+      <div class="card-head"><h2>Digestión</h2><a class="link" href="#/patrones">Ver patrones ›</a></div>
       <div class="row-label">Hinchazón / distensión</div>
       ${chips('digestion.hinchazon', LEVELS, day.digestion.hinchazon)}
       <input type="text" class="field" data-bind="digestion.hinchazonDonde" value="${esc(day.digestion.hinchazonDonde)}" placeholder="¿Dónde y cuándo? (p. ej. tripa baja después de cenar)">
@@ -144,6 +158,15 @@ export function renderToday(view, params) {
         <label for="steps">Pasos</label>
         <input id="steps" type="number" inputmode="numeric" min="0" class="field num wide" data-bind="steps" data-type="number" value="${day.steps ?? ''}" placeholder="8000">
       </div>
+      <div class="actions tight">
+        <a class="btn small ghost" href="shortcuts://run-shortcut?name=${encodeURIComponent('Pasos Nereas')}">Abrir atajo de Salud</a>
+        <button type="button" class="btn small ghost" data-pastesteps>Pegar pasos</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Hábitos</h2>
+      ${habitsHtml(date)}
     </section>
 
     <section class="card">
@@ -294,6 +317,17 @@ export function renderToday(view, params) {
       });
       return;
     }
+    if (t.closest('[data-pastesteps]')) {
+      navigator.clipboard?.readText?.().then((txt) => {
+        const n = Number(String(txt).replace(/[^\d]/g, ''));
+        if (!n || n > 200000) return toast('No hay pasos copiados');
+        const input = view.querySelector('#steps');
+        input.value = n;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        toast(`${n.toLocaleString('es-ES')} pasos`);
+      }).catch(() => toast('No he podido leer lo copiado'));
+      return;
+    }
     if (t.closest('[data-adddepo]')) {
       day.digestion.deposiciones.push({ time: isToday ? nowTime() : '', bristol: null });
       save();
@@ -311,12 +345,14 @@ export function renderToday(view, params) {
   const focus = params.get('f');
   if (focus) {
     setTimeout(() => {
-      const target = view.querySelector(focus === 'pasos' ? '#steps' : '#comidas');
+      const target = view.querySelector(focus === 'pasos' ? '#steps' : focus === 'agua' ? '#agua' : '#comidas');
       target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       if (focus === 'pasos') target?.focus({ preventScroll: true });
     }, 80);
   }
 
+  bindWater(view);
+  bindHabits(view);
   renderDepos();
   MEAL_SLOTS.forEach((s) => renderPhotos(s.id));
   updateCount();

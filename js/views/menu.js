@@ -25,6 +25,10 @@ export function renderMenu(view, params) {
       </div>
       <button type="button" class="icon-btn" data-week="7" aria-label="Semana siguiente">›</button>
     </header>
+    <nav class="segmented">
+      <a class="on" href="#/menu?w=${monday}">Menú</a>
+      <a href="#/compra?w=${monday}">Compra</a>
+    </nav>
 
     <div class="actions">
       <button type="button" class="btn" data-paste>Pegar menú</button>
@@ -43,7 +47,7 @@ export function renderMenu(view, params) {
 
     <section class="card">
       <h2>Notas y recetas de la semana</h2>
-      <textarea rows="4" data-bind="notes" placeholder="Lista de la compra, recetas, indicaciones…">${esc(menu.notes || '')}</textarea>
+      <textarea rows="4" data-bind="notes" placeholder="Recetas, indicaciones de tu coach…">${esc(menu.notes || '')}</textarea>
     </section>
   `;
 

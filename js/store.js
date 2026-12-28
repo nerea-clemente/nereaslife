@@ -32,6 +32,15 @@ const DEFAULT_SUPPLEMENTS = [
   { id: 'medicacion', name: 'Medicación', dose: '', moment: 'cualquiera' },
 ];
 
+const DEFAULT_HABITS = [
+  { id: 'estirar', name: 'Estirar 10 minutos' },
+  { id: 'leer', name: 'Leer antes de dormir' },
+  { id: 'pantallas', name: 'Sin móvil en la cama' },
+];
+
+// Hora a la que salta el recordatorio de cada momento del día.
+export const DEFAULT_SUPP_TIMES = { manana: '08:30', comida: '14:00', cena: '21:00', cualquiera: '12:00', dormir: '23:00' };
+
 export function defaultState() {
   return {
     version: 1,
@@ -42,12 +51,18 @@ export function defaultState() {
       periodLength: 5,
       supplements: DEFAULT_SUPPLEMENTS.map((s) => ({ ...s })),
       lastBackup: null,
+      bottleMl: 750,
+      waterGoal: 3,
+      habits: DEFAULT_HABITS.map((h) => ({ ...h })),
+      suppTimes: { ...DEFAULT_SUPP_TIMES },
     },
     days: {},
     cycle: { days: {} },
     menus: {},
     plan: { years: {} },
     inbox: [],
+    events: [],
+    shopping: {},
   };
 }
 
@@ -74,6 +89,8 @@ function migrate(data) {
     menus: data.menus || {},
     plan: { years: {}, ...(data.plan || {}) },
     inbox: data.inbox || [],
+    events: data.events || [],
+    shopping: data.shopping || {},
   };
 }
 
@@ -110,6 +127,8 @@ export function emptyDay() {
     stress: null,
     gym: { done: null, type: null },
     steps: null,
+    water: null,
+    habits: {},
     notes: '',
   };
 }
@@ -139,6 +158,8 @@ export function peekCycleDay(date) {
 
 export function dayHasData(d) {
   if (!d) return false;
+  if (d.water) return true;
+  if (d.habits && Object.values(d.habits).some(Boolean)) return true;
   if (MEAL_SLOTS.some((s) => d.meals?.[s.id]?.text || d.meals?.[s.id]?.time || d.meals?.[s.id]?.photos?.length)) return true;
   if (Object.values(d.supps || {}).some(Boolean)) return true;
   const g = d.digestion || {};

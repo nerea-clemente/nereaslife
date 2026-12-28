@@ -2,6 +2,7 @@ import { state, save, flush, MOMENTS, uid, exportBackup, replaceState } from '..
 import { today, diffDays, iso } from '../dates.js';
 import { esc, bind, toast, shareFile, rerender } from '../ui.js';
 import { allPhotos, putPhoto, blobToDataURL } from '../photos.js';
+import { vevent, openCalendarFile } from '../ics.js';
 
 
 export function renderSettings(view) {
@@ -34,6 +35,41 @@ export function renderSettings(view) {
           </div>`).join('')}
       </div>
       <button type="button" class="btn small ghost" data-addsupp>+ Añadir</button>
+      <div class="row-label reminders-label">Recordatorios</div>
+      <p class="muted small">Elige la hora de cada toma. El calendario del iPhone te avisará cada día a esa hora, aunque no abras la app.</p>
+      ${MOMENTS.filter((m) => st.supplements.some((x) => x.moment === m.id)).map((m) => `
+        <div class="inline-field"><label>${m.name}</label><input type="time" class="time" data-bind="suppTimes.${m.id}" value="${esc(st.suppTimes?.[m.id] || '')}"></div>`).join('')}
+      <button type="button" class="btn small" data-suppcal>Añadir recordatorios al calendario</button>
+    </section>
+
+    <section class="card">
+      <h2>Agua</h2>
+      <div class="inline-field"><label>Tamaño de tu owala (ml)</label><input type="number" inputmode="numeric" class="field num" data-bind="bottleMl" data-type="number" value="${st.bottleMl}"></div>
+      <div class="inline-field"><label>Owalas al día</label><input type="number" inputmode="decimal" step="0.5" class="field num" data-bind="waterGoal" data-type="number" value="${st.waterGoal}"></div>
+      <p class="muted small">La Owala FreeSip de 24 oz son 710 ml y la de 32 oz, 946 ml. Mira el número que viene en la base.</p>
+    </section>
+
+    <section class="card">
+      <h2>Hábitos</h2>
+      ${(st.habits || []).map((h, i) => `
+        <div class="habit-row">
+          <input class="field" data-bind="habits.${i}.name" value="${esc(h.name)}" placeholder="Nombre del hábito">
+          <button type="button" class="icon-btn small" data-delhabit="${i}" aria-label="Quitar">×</button>
+        </div>`).join('')}
+      <button type="button" class="btn small ghost" data-addhabit>+ Añadir hábito</button>
+    </section>
+
+    <section class="card">
+      <h2>Pasos desde Salud</h2>
+      <p class="small">Una web no puede leer Salud directamente, pero un atajo del iPhone sí. Se prepara una vez:</p>
+      <ol class="steps-list small">
+        <li>Abre la app Atajos y crea un atajo nuevo llamado <b>Pasos Nereas</b>.</li>
+        <li>Añade la acción <b>Buscar muestras de salud</b>: tipo Pasos, fecha de inicio "es hoy".</li>
+        <li>Añade <b>Calcular estadísticas</b> con Suma.</li>
+        <li>Añade <b>Redondear número</b>.</li>
+        <li>Añade <b>Copiar en el portapapeles</b>.</li>
+      </ol>
+      <p class="small">Después, en el Diario: toca <b>Abrir atajo de Salud</b>, vuelve a la app y toca <b>Pegar pasos</b>.</p>
     </section>
 
     <section class="card">
@@ -58,7 +94,7 @@ export function renderSettings(view) {
       </div>
     </section>
 
-    <p class="muted small center">Nereas Life · versión 0.3</p>
+    <p class="muted small center">Nereas Life · versión 0.4</p>
   `;
 
   bind(view, { day: () => st });
@@ -77,6 +113,44 @@ export function renderSettings(view) {
       st.supplements.splice(Number(del.dataset.delsupp), 1);
       flush();
       rerender();
+      return;
+    }
+    if (e.target.closest('[data-addhabit]')) {
+      st.habits ||= [];
+      st.habits.push({ id: uid(), name: '' });
+      flush();
+      rerender();
+      setTimeout(() => view.querySelector(`[data-bind="habits.${st.habits.length - 1}.name"]`)?.focus(), 50);
+      return;
+    }
+    const dh = e.target.closest('[data-delhabit]');
+    if (dh) {
+      const h = st.habits[Number(dh.dataset.delhabit)];
+      if (!confirm(`¿Quitar ${h.name || 'este hábito'}? Los días ya marcados se quedan guardados.`)) return;
+      st.habits.splice(Number(dh.dataset.delhabit), 1);
+      flush();
+      rerender();
+      return;
+    }
+    if (e.target.closest('[data-suppcal]')) {
+      flush();
+      const events = MOMENTS.map((m) => {
+        const items = st.supplements.filter((x) => x.moment === m.id && x.name);
+        const time = st.suppTimes?.[m.id];
+        if (!items.length || !time) return null;
+        return vevent({
+          uid: `supp-${m.id}`,
+          date: today(),
+          time,
+          minutes: 5,
+          title: `Toma: ${items.map((x) => x.name + (x.dose ? ` (${x.dose})` : '')).join(', ')}`,
+          note: 'Recordatorio de Nereas Life. Márcalo en el diario cuando lo tomes.',
+          alarm: '0',
+          rrule: 'FREQ=DAILY',
+        });
+      }).filter(Boolean);
+      if (!events.length) return toast('Pon una hora a alguna toma');
+      openCalendarFile(events, 'suplementos.ics');
       return;
     }
     if (e.target.closest('[data-backup]')) {

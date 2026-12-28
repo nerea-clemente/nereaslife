@@ -5,6 +5,9 @@ import { renderCycle } from './views/cycle.js';
 import { renderMenu } from './views/menu.js';
 import { renderReport } from './views/report.js';
 import { renderSettings } from './views/settings.js';
+import { renderShopping } from './views/shopping.js';
+import { renderPatterns } from './views/patterns.js';
+import { renderAgenda } from './views/agenda.js';
 import { flush } from './store.js';
 
 const routes = {
@@ -15,7 +18,13 @@ const routes = {
   menu: renderMenu,
   informe: renderReport,
   ajustes: renderSettings,
+  compra: renderShopping,
+  patrones: renderPatterns,
+  agenda: renderAgenda,
 };
+
+// Pantallas que cuelgan de una pestaña.
+const TAB_OF = { compra: 'menu', patrones: 'hoy', informe: 'inicio', ajustes: 'inicio', ano: 'inicio' };
 
 const main = document.getElementById('main');
 let lastRoute = null;
@@ -28,7 +37,7 @@ function route() {
   const params = new URLSearchParams(query);
 
   const view = document.createElement('div');
-  const keepScroll = name === lastRoute && (name === 'ciclo' || window.__keepScroll);
+  const keepScroll = name === lastRoute && (name === 'ciclo' || name === 'agenda' || window.__keepScroll);
   view.className = `view view-${name}${keepScroll ? ' still' : ''}`;
   window.__keepScroll = false;
   const y = window.scrollY;
@@ -43,7 +52,7 @@ function route() {
   lastRoute = name;
 
   document.querySelectorAll('.tabbar a').forEach((a) => {
-    a.classList.toggle('active', a.dataset.tab === name);
+    a.classList.toggle('active', a.dataset.tab === (TAB_OF[name] || name));
   });
 }
 
