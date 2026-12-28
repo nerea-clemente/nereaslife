@@ -54,7 +54,7 @@ export function renderSettings(view) {
       </label>
       <div class="actions">
         <button type="button" class="btn" data-backup>Hacer copia</button>
-        <label class="btn ghost">Restaurar copia<input type="file" accept=".json,application/json" hidden data-restore></label>
+        <label class="btn ghost">Restaurar o importar<input type="file" accept=".json,application/json" hidden data-restore></label>
       </div>
     </section>
 
@@ -99,6 +99,20 @@ export function renderSettings(view) {
     if (!input || !input.files[0]) return;
     try {
       const data = JSON.parse(await input.files[0].text());
+      if (data.kind === 'nereaslife-cycle') {
+        const entries = Object.entries(data.days || {});
+        let added = 0;
+        for (const [date, flow] of entries) {
+          const cur = state.cycle.days[date];
+          if (cur?.flow) continue;
+          state.cycle.days[date] = { symptoms: [], ...(cur || {}), flow };
+          added++;
+        }
+        flush();
+        toast(added ? `${added} días de regla importados` : 'Ya tenías estos días');
+        input.value = '';
+        return;
+      }
       if (!data.days || !data.settings) throw new Error('No parece una copia de Nereas Life');
       if (!confirm('Esto sustituye todo lo que hay ahora en la app por la copia. ¿Seguimos?')) return;
       const photos = data.photos || {};
