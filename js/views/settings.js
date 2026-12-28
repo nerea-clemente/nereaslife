@@ -12,7 +12,7 @@ export function renderSettings(view) {
     : `Última copia: hace ${last} ${last === 1 ? 'día' : 'días'}.`;
 
   view.innerHTML = `
-    <header class="top"><div class="top-title left"><h1>Hazla <em>tuya</em></h1><p>Ajustes</p></div></header>
+    <header class="top"><div class="top-title left"><h1>Ajustes</h1></div></header>
 
     <section class="card">
       <h2>Tú</h2>

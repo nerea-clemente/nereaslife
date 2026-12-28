@@ -45,7 +45,7 @@ export function renderToday(view, params) {
     return `
       <div class="meal" data-slot="${s.id}">
         <div class="meal-head">
-          <h3><span class="tag tag-${s.id}">${s.name}</span></h3>
+          <h3>${s.name}</h3>
           <div class="time-wrap">
             <input type="time" class="time" data-bind="meals.${s.id}.time" value="${esc(m.time)}" aria-label="Hora ${s.name}">
             <button type="button" class="link" data-now="${s.id}">Ahora</button>
@@ -89,7 +89,7 @@ export function renderToday(view, params) {
 
     <a class="cycle-strip phase-${info ? info.phase.id : 'none'}" href="#/ciclo">${cycleLine}</a>
 
-    <section class="card">
+    <section class="card" id="comidas">
       <h2>Comidas</h2>
       ${mealsHtml}
     </section>
@@ -296,6 +296,15 @@ export function renderToday(view, params) {
       renderDepos();
     }
   });
+
+  const focus = params.get('f');
+  if (focus) {
+    setTimeout(() => {
+      const target = view.querySelector(focus === 'pasos' ? '#steps' : '#comidas');
+      target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (focus === 'pasos') target?.focus({ preventScroll: true });
+    }, 80);
+  }
 
   renderDepos();
   MEAL_SLOTS.forEach((s) => renderPhotos(s.id));

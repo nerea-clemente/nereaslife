@@ -53,7 +53,7 @@ const fmt = (n, dec = 1) => (n == null ? '—' : n.toLocaleString('es-ES', { max
 async function drawPhotos(doc, d, y, { M, W, muted }) {
   const items = [];
   for (const sl of MEAL_SLOTS) {
-    for (const id of d.meals[sl.id]?.photos || []) {
+    for (const id of d.meals?.[sl.id]?.photos || []) {
       const p = await photoForPdf(id).catch(() => null);
       if (p) items.push({ ...p, label: sl.name });
     }
@@ -81,10 +81,10 @@ export async function buildReport(from, to, { photos = true } = {}) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const W = doc.internal.pageSize.getWidth();
   const M = 14;
-  const plum = [110, 42, 58];
-  const soft = [244, 240, 232];
+  const plum = [100, 26, 45];
+  const soft = [245, 241, 235];
   const ink = [46, 42, 43];
-  const muted = [130, 120, 124];
+  const muted = [130, 126, 114];
   const cs = stats();
 
   // Cabecera
@@ -144,7 +144,7 @@ export async function buildReport(from, to, { photos = true } = {}) {
       const rows = MEAL_SLOTS
         .filter((sl) => sl.id !== 'extra' || d.meals.extra?.text)
         .map((sl) => {
-          const m = d.meals[sl.id] || {};
+          const m = d.meals?.[sl.id] || {};
           return [sl.name, m.time || '—', m.text || '—', FEEL[m.feel] || '—'];
         });
       doc.autoTable({

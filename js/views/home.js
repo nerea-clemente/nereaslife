@@ -1,10 +1,9 @@
 import { state, peekDay, MENU_SLOTS, flush, uid } from '../store.js';
-import { today, longDate, diffDays, iso, addDays, WEEKDAYS_SHORT, weekdayIndex } from '../dates.js';
+import { today, longDate, addDays, WEEKDAYS_SHORT, weekdayIndex } from '../dates.js';
 import { infoFor } from '../cycle.js';
 import { peekYear, getYear, getMonth, goalStats, defaultPlanYear, isFirstSunday, MONTHS_CAP } from '../plan.js';
 import { plannedMeals } from './today.js';
 import { esc, bind, rerender } from '../ui.js';
-import { photoURL } from '../photos.js';
 
 const QUOTES = [
   'Las mañanas lentas también cuentan.',
@@ -39,7 +38,6 @@ export function renderHome(view) {
   const PY = peekYear(planYear);
   const word = PY?.word;
   const gs = goalStats(PY);
-  const photos = (PY?.vision || []).filter((v) => v.type === 'photo').slice(0, 3);
   const myQuotes = (PY?.vision || []).filter((v) => v.type === 'quote').map((v) => v.text);
   const pool = myQuotes.length ? myQuotes : QUOTES;
   const quote = pool[Math.floor(Date.now() / 86400000) % pool.length];
@@ -57,11 +55,7 @@ export function renderHome(view) {
     reminders.push(`<a class="reminder" href="#/ano?y=${now.getFullYear()}&t=meses&m=${month}"><div><b>Primer domingo del mes</b><span>Media hora para revisar, ajustar y celebrar</span></div><i>›</i></a>`);
   }
   if (!PY || (!PY.word && !gs.total)) {
-    reminders.push(`<a class="reminder soft" href="#/ano?y=${planYear}"><div><b>Empieza tu ${planYear}</b><span>Elige tu palabra del año y tus objetivos</span></div><i>›</i></a>`);
-  }
-  const lastBackup = st.lastBackup ? diffDays(t, iso(new Date(st.lastBackup))) : null;
-  if (Object.keys(state.days).length > 3 && (lastBackup == null || lastBackup > 14)) {
-    reminders.push(`<a class="reminder soft" href="#/ajustes"><div><b>Haz una copia de seguridad</b><span>${lastBackup == null ? 'Aún no tienes ninguna' : `La última fue hace ${lastBackup} días`}</span></div><i>›</i></a>`);
+    reminders.push(`<a class="reminder" href="#/ano?y=${planYear}"><div><b>Empieza tu ${planYear}</b><span>Elige tu palabra del año y tus objetivos</span></div><i>›</i></a>`);
   }
 
   const planned = MENU_SLOTS.filter((s) => plan[s.id]);
@@ -73,73 +67,78 @@ export function renderHome(view) {
     return { d, steps: rec?.steps ?? null, gym: rec?.gym?.done === true };
   });
   const withSteps = week.filter((w) => w.steps != null);
-  const maxSteps = Math.max(10000, ...withSteps.map((w) => w.steps));
+  const goal = 10000;
+  const maxSteps = Math.max(goal, ...withSteps.map((w) => w.steps));
   const avgSteps = withSteps.length ? Math.round(withSteps.reduce((a, w) => a + w.steps, 0) / withSteps.length) : null;
   const gymDays = week.filter((w) => w.gym).length;
+  const fmtSteps = (n) => n.toLocaleString('es-ES', { useGrouping: 'always' });
 
   const inbox = state.inbox || [];
+  const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 
   view.innerHTML = `
     <section class="banner">
       <div class="banner-top">
         <p>${longDate(t)}</p>
-        <a class="banner-btn" href="#/ajustes" aria-label="Ajustes">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10 M18 7h2 M4 17h4 M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
-        </a>
+        <a class="banner-btn" href="#/ajustes" aria-label="Ajustes">${icon('<path d="M4 7h10 M18 7h2 M4 17h4 M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>')}</a>
       </div>
-      <h1>${greeting()},<br><em>${esc(st.name || 'Nerea')}</em></h1>
-      ${word ? `<p class="banner-sub">Tu palabra para ${planYear}: <em>${esc(word)}</em></p>` : `<p class="banner-sub">Cuidándome, un día cada vez.</p>`}
-      <div class="banner-row">
-        <div class="quote-card"><p>${esc(quote)}</p></div>
-        ${photos.length ? `<a class="polaroids" href="#/ano?y=${planYear}">${photos.map((p) => `<span class="polaroid" data-photoid="${esc(p.id)}"></span>`).join('')}</a>` : ''}
-      </div>
-      <div class="pills">
-        <a href="#/hoy">+ Comida</a>
-        <a href="#/ciclo">Regla</a>
-        <a href="#/menu">Menú</a>
-        <a href="#/informe">Informe</a>
-        <a href="#/ano?y=${planYear}">Mi ${planYear}</a>
-      </div>
+      <h1>${greeting()}, ${esc(st.name || 'Nerea')}</h1>
+      <p class="banner-quote">${esc(quote)}</p>
     </section>
 
-    <form class="capture" data-capture>
-      <input type="text" placeholder="Apunta una idea y ordénala luego" aria-label="Apuntar una idea" enterkeyhint="done">
-      <button type="submit" aria-label="Guardar">+</button>
-    </form>
-    ${inbox.length ? `<div class="inbox">${inbox.slice(0, 6).map((n) => `
-      <div class="inbox-item"><span>${esc(n.text)}</span><button type="button" data-delnote="${esc(n.id)}" aria-label="Hecho">×</button></div>`).join('')}</div>` : ''}
-
-    ${reminders.join('')}
-
-    <a class="card" href="#/hoy">
-      <div class="card-head"><h2>Tu <em>día</em></h2><span class="link">Abrir diario ›</span></div>
+    <a class="summary" href="#/hoy">
+      <div class="summary-head"><h2>Hoy</h2><span class="link">Abrir diario ›</span></div>
       <div class="mini-stats">
-        <div><b>${info ? info.day : '—'}</b><small>${info ? `día del ciclo · ${info.phase.name.split(' ')[0].toLowerCase()}` : 'día del ciclo'}</small></div>
+        <div><b>${info ? info.day : '—'}</b><small>${info ? `día del ciclo, ${info.phase.name.split(' ')[0].toLowerCase()}` : 'día del ciclo'}</small></div>
         <div><b>${mealsDone}/4</b><small>comidas</small></div>
         <div><b>${suppsDone}/${supps.length}</b><small>suplementos</small></div>
-        <div><b>${day?.steps != null ? (day.steps >= 10000 ? `${(day.steps / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 })}k` : day.steps.toLocaleString('es-ES')) : '—'}</b><small>pasos</small></div>
+        <div><b>${day?.steps != null ? fmtSteps(day.steps) : '—'}</b><small>pasos</small></div>
       </div>
     </a>
 
+    <nav class="quick" aria-label="Accesos rápidos">
+      <a href="#/hoy?f=comidas">${icon('<path d="M4 12h16a8 8 0 0 1-16 0z M8 8c0-2 2-2 2-4 M13 8c0-2 2-2 2-4"/>')}Comida</a>
+      <a href="#/ciclo">${icon('<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/>')}Regla</a>
+      <a href="#/hoy?f=pasos">${icon('<path d="M8 4c1.7 0 2.5 1.8 2.5 4S9.7 12 8 12 5.5 10.2 5.5 8 6.3 4 8 4z M16 8c1.7 0 2.5 1.8 2.5 4S17.7 16 16 16s-2.5-1.8-2.5-4S14.3 8 16 8z M6 15h4 M14 19h4"/>')}Pasos</a>
+      <a href="#/informe">${icon('<path d="M6 3h9l3 3v15H6z M9 13l2 2 4-4"/>')}Informe</a>
+    </nav>
+
     <section class="card">
-      <div class="card-head"><h2>Menú de <em>hoy</em></h2><a class="link" href="#/menu">Semana ›</a></div>
+      <form class="capture" data-capture>
+        <input type="text" placeholder="Apunta una idea y ordénala luego" aria-label="Apuntar una idea" enterkeyhint="done">
+        <button type="submit" aria-label="Guardar">+</button>
+      </form>
+      ${inbox.length ? `<div class="inbox">${inbox.slice(0, 6).map((n) => `
+        <div class="inbox-item"><button type="button" data-delnote="${esc(n.id)}" aria-label="Hecho"></button><span>${esc(n.text)}</span></div>`).join('')}</div>` : ''}
+    </section>
+
+    ${reminders.join('')}
+
+    <section class="card">
+      <div class="card-head"><h2>Menú de hoy</h2><a class="link" href="#/menu">Semana ›</a></div>
       ${planned.length
-        ? `<div class="menu-today">${planned.map((s) => `<div><span class="tag tag-${s.id}">${s.name}</span><p>${esc(plan[s.id])}</p></div>`).join('')}</div>`
+        ? `<div class="menu-today">${planned.map((s) => `<div><span>${s.name}</span><p>${esc(plan[s.id])}</p></div>`).join('')}</div>`
         : `<p class="muted small">No hay menú para hoy. <a class="link" href="#/menu">Añadir el menú de la semana</a></p>`}
     </section>
 
     <section class="card">
-      <div class="card-head"><h2>Tu <em>semana</em></h2><span class="count">${avgSteps != null ? `${avgSteps.toLocaleString('es-ES')} pasos de media` : 'Pasos'}</span></div>
-      <div class="bars">
+      <div class="card-head"><h2>Esta semana</h2><span class="count">${avgSteps != null ? `${fmtSteps(avgSteps)} pasos de media` : ''}</span></div>
+      <div class="bars" data-goal="${fmtSteps(goal)}">
         ${week.map((w) => `
           <div class="bar ${w.d === t ? 'is-today' : ''}">
-            <div class="bar-track">${w.steps != null ? `<i style="height:${Math.max(4, Math.round((w.steps / maxSteps) * 100))}%"></i>` : '<i class="empty"></i>'}</div>
+            <div class="bar-track">${w.steps != null ? `<i style="height:${Math.max(2, Math.round((w.steps / maxSteps) * 100))}%"></i>` : '<i class="empty"></i>'}</div>
             <small>${WEEKDAYS_SHORT[weekdayIndex(w.d)]}</small>
-            ${w.gym ? '<b class="gym-dot" title="Gimnasio"></b>' : '<b class="gym-dot off"></b>'}
+            <b class="gym-dot ${w.gym ? '' : 'off'}"></b>
           </div>`).join('')}
       </div>
-      <p class="muted small bars-legend"><b class="gym-dot"></b> días de gimnasio: ${gymDays}</p>
+      <p class="muted small bars-legend"><b class="gym-dot"></b> Gimnasio: ${gymDays} ${gymDays === 1 ? 'día' : 'días'}</p>
     </section>
+
+    ${PY && gs.total ? `
+    <a class="card" href="#/ano?y=${planYear}&t=objetivos">
+      <div class="card-head"><h2>Objetivos ${planYear}</h2><span class="count">${gs.done} de ${gs.total}</span></div>
+      <div class="progress"><i style="width:${Math.round((gs.done / gs.total) * 100)}%"></i></div>
+    </a>` : ''}
 
     ${thisYear ? `
     <section class="card">
@@ -153,23 +152,11 @@ export function renderHome(view) {
         : `<p class="muted small">Aún no hay pasos para este mes.</p>`}
     </section>` : ''}
 
-    ${PY && gs.total ? `
-    <a class="card" href="#/ano?y=${planYear}&t=objetivos">
-      <div class="card-head"><h2>Objetivos <em>${planYear}</em></h2><span class="count">${gs.done} de ${gs.total}</span></div>
-      <div class="progress"><i style="width:${Math.round((gs.done / gs.total) * 100)}%"></i></div>
-    </a>` : ''}
-
     <nav class="more-links">
-      <a href="#/informe">Informe para tu coach <span>›</span></a>
       <a href="#/ano?y=${planYear}">Mi ${planYear} <span>›</span></a>
       <a href="#/ajustes">Ajustes y copia de seguridad <span>›</span></a>
     </nav>
   `;
-
-  view.querySelectorAll('[data-photoid]').forEach(async (el) => {
-    const url = await photoURL(el.dataset.photoid);
-    if (url) el.style.backgroundImage = `url('${url}')`;
-  });
 
   view.querySelector('[data-capture]').addEventListener('submit', (e) => {
     e.preventDefault();

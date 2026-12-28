@@ -30,7 +30,7 @@ export function renderYear(view, params) {
     <header class="top">
       <a class="icon-btn" href="${link({ y: year - 1 })}" aria-label="Año anterior">‹</a>
       <div class="top-title">
-        <h1 class="serif">Mi <em>${year}</em></h1>
+        <h1>Mi ${year}</h1>
         <p>${st.total ? `${st.done} de ${st.total} objetivos conseguidos` : 'Tu plan para el año, en un solo sitio'}</p>
       </div>
       <a class="icon-btn" href="${link({ y: year + 1 })}" aria-label="Año siguiente">›</a>
@@ -204,7 +204,7 @@ function monthsTab(Y, year, month, link) {
     </div>
 
     <section class="card">
-      <h2 class="serif">${MONTHS_CAP[month - 1]} <em>${year}</em></h2>
+      <h2>${MONTHS_CAP[month - 1]} ${year}</h2>
       <label class="stack">Foco del trimestre ${q}<textarea rows="1" data-bind="quarters.${q}.focus" placeholder="Lo más importante de estos tres meses">${esc(Y.quarters[q].focus)}</textarea></label>
       <label class="stack">Foco del mes<textarea rows="1" data-bind="months.${month}.focus" placeholder="¿En qué me centro este mes?">${esc(mo.focus)}</textarea></label>
     </section>

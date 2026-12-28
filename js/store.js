@@ -139,7 +139,7 @@ export function peekCycleDay(date) {
 
 export function dayHasData(d) {
   if (!d) return false;
-  if (MEAL_SLOTS.some((s) => d.meals[s.id]?.text || d.meals[s.id]?.time || d.meals[s.id]?.photos?.length)) return true;
+  if (MEAL_SLOTS.some((s) => d.meals?.[s.id]?.text || d.meals?.[s.id]?.time || d.meals?.[s.id]?.photos?.length)) return true;
   if (Object.values(d.supps || {}).some(Boolean)) return true;
   const g = d.digestion || {};
   if (g.hinchazon != null || g.gases != null || g.deposiciones?.length) return true;
