@@ -6,10 +6,15 @@ Los datos se guardan solo en el propio móvil (no hay servidor ni cuentas). Desd
 
 ## Qué hace ahora
 
-- **Diario**: comidas con hora, qué he comido y cómo me ha sentado; suplementos y medicación; digestión (hinchazón, gases, deposiciones con escala de Bristol); sueño y estrés; gimnasio y pasos; regla y síntomas; notas.
-- **Ciclo**: calendario con la regla, previsión de la próxima, ventana fértil y ovulación estimadas, día y fase del ciclo.
-- **Menú**: menú semanal por días. Se puede pegar el texto del PDF del menú y se reparte solo en desayuno, comida, snack y cena. En el diario aparece lo planificado con un botón "Lo he comido".
-- **Informe**: PDF del periodo elegido (por defecto los últimos 7 días) para compartir por WhatsApp o Mail.
+- **Inicio**: resumen del día, accesos rápidos, próximas citas, agua, ideas sueltas, menú de hoy, hábitos, pasos de la semana y objetivos del año.
+- **Diario**: comidas con hora, fotos y cómo me han sentado; agua en owalas; suplementos y medicación; digestión (hinchazón, gases, deposiciones con escala de Bristol); sueño y estrés; gimnasio y pasos (se pueden pegar desde un atajo de Salud); hábitos; regla y síntomas; notas.
+- **Patrones**: cruza lo que como con los días de molestias digestivas y otros factores (sueño, estrés, regla, cenar tarde, agua).
+- **Agenda**: citas y recordatorios, con opción de añadirlos al calendario del iPhone para que avise.
+- **Ciclo**: calendario, historial y estadísticas con todos los ciclos. Si son irregulares, la previsión es orientativa y no se muestra ventana fértil.
+- **Menú y compra**: menú semanal (se puede pegar el texto del PDF) y lista de la compra que sale sola del menú.
+- **Mi año**: palabra del año, tablero de visión, objetivos por áreas y plan mensual.
+- **Informe**: PDF del periodo elegido para compartir con la coach.
+- **Ajustes**: suplementos y horas de aviso (se añaden al calendario del iPhone), agua, hábitos, ciclo, copia de seguridad e importación de reglas.
 
 ## Instalar en el iPhone
 
@@ -29,12 +34,8 @@ Al publicar cambios, sube `VERSION` en `sw.js` para que el móvil recoja la vers
 ## Ideas para siguientes módulos
 
 - Contador de calorías y macros (con foto, usando IA; necesita un pequeño servidor)
-- Agua, ánimo y energía diarios
-- Lista de la compra generada desde el menú
+- Ánimo y energía diarios
 - Entrenos: rutinas, series y pesos
-- Hábitos y rutinas flexibles
 - Medidas y peso, fotos de progreso
 - Finanzas: gastos, presupuesto mensual
 - Diario personal y gratitud
-- Agenda, tareas y objetivos
-- Recordatorios de suplementos (notificaciones)
