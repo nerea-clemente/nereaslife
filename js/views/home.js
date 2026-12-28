@@ -89,7 +89,7 @@ export function renderHome(view) {
     <a class="summary" href="#/hoy">
       <div class="summary-head"><h2>Hoy</h2><span class="link">Abrir diario ›</span></div>
       <div class="mini-stats">
-        <div><b>${info ? info.day : '—'}</b><small>${info ? `día del ciclo, ${info.phase.name.split(' ')[0].toLowerCase()}` : 'día del ciclo'}</small></div>
+        <div><b>${info ? info.day : '—'}</b><small>${info && !info.irregular ? `día del ciclo, ${info.phase.name.split(' ')[0].toLowerCase()}` : 'día del ciclo'}</small></div>
         <div><b>${mealsDone}/4</b><small>comidas</small></div>
         <div><b>${suppsDone}/${supps.length}</b><small>suplementos</small></div>
         <div><b>${day?.steps != null ? fmtSteps(day.steps) : '—'}</b><small>pasos</small></div>

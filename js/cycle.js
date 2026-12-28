@@ -37,25 +37,38 @@ function periodLengthFrom(start) {
 
 const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 
+const median = (a) => {
+  const v = [...a].sort((x, y) => x - y);
+  const m = Math.floor(v.length / 2);
+  return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+};
+
+// Tiene en cuenta todos los ciclos registrados, también los muy largos.
+// Si varían mucho entre sí, el ciclo se considera irregular y las previsiones son solo orientativas.
 export function stats() {
   const starts = periodStarts();
   const lengths = [];
   for (let i = 1; i < starts.length; i++) {
     const l = diffDays(starts[i], starts[i - 1]);
-    if (l >= 15 && l <= 60) lengths.push(l);
+    if (l >= 10) lengths.push(l);
   }
-  const recent = lengths.slice(-6);
+  const recent = lengths.slice(-12);
   const cycleLength = recent.length ? Math.round(avg(recent)) : Number(state.settings.cycleLength) || 28;
   const pls = starts.slice(-6).map(periodLengthFrom).filter((n) => n >= 2);
   const periodLength = pls.length ? Math.round(avg(pls)) : Number(state.settings.periodLength) || 5;
+  const shortest = lengths.length ? Math.min(...lengths) : null;
+  const longest = lengths.length ? Math.max(...lengths) : null;
+  const irregular = recent.length >= 2 && (Math.max(...recent) - Math.min(...recent) > 20 || Math.max(...recent) > 45);
   return {
     starts,
     lengths,
     cycleLength,
+    typical: recent.length ? Math.round(median(recent)) : null,
     periodLength,
     fromData: recent.length > 0,
-    shortest: lengths.length ? Math.min(...lengths) : null,
-    longest: lengths.length ? Math.max(...lengths) : null,
+    irregular,
+    shortest,
+    longest,
   };
 }
 
@@ -75,6 +88,12 @@ export function infoFor(date, s = stats()) {
   const start = prev[prev.length - 1];
   const day = diffDays(date, start) + 1;
   const nextStart = addDays(start, s.cycleLength);
+  if (s.irregular) {
+    const phase = day <= s.periodLength
+      ? { id: 'menstrual', name: 'Menstrual' }
+      : { id: 'irregular', name: 'Ciclo irregular' };
+    return { start, day, nextStart, phase, cycleLength: s.cycleLength, late: 0, irregular: true, overAverage: day > s.cycleLength };
+  }
   const phase = phaseFor(day, s.cycleLength, s.periodLength);
   return { start, day, nextStart, phase, cycleLength: s.cycleLength, late: Math.max(0, day - s.cycleLength) };
 }
@@ -86,6 +105,12 @@ export function predictions(s = stats(), horizonDays = 120) {
   const ovulation = new Set();
   if (!s.starts.length) return { predicted, fertile, ovulation };
   const last = s.starts[s.starts.length - 1];
+  if (s.irregular) {
+    // Con ciclos irregulares solo se marca la próxima regla orientativa, sin ventana fértil.
+    const next = addDays(last, s.cycleLength);
+    for (let i = 0; i < s.periodLength; i++) predicted.add(addDays(next, i));
+    return { predicted, fertile, ovulation };
+  }
   const addCycle = (start) => {
     const ov = addDays(start, s.cycleLength - 14);
     for (let i = -5; i <= 1; i++) fertile.add(addDays(ov, i));

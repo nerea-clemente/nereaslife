@@ -20,7 +20,11 @@ export function renderCycle(view, params) {
       summary = `<p>Toca en el calendario el primer día de tu última regla y marca cómo ha sido. A partir de ahí calculo el día del ciclo y la próxima regla.</p>`;
     } else {
       const daysTo = diffDays(info.nextStart, t);
-      const next = info.late > 0
+      const next = info.irregular
+        ? (info.overAverage
+          ? `Llevas más días que tu media (${s.cycleLength}). En tu historial hay ciclos de hasta ${s.longest} días.`
+          : `Fecha orientativa: hacia el ${shortDate(info.nextStart)}. Tus ciclos van de ${s.shortest} a ${s.longest} días.`)
+        : info.late > 0
         ? `La regla se retrasa ${info.late} ${info.late === 1 ? 'día' : 'días'}`
         : daysTo === 0 ? 'La regla podría venir hoy'
         : `Próxima regla en unos ${daysTo} días <small>(${shortDate(info.nextStart)})</small>`;
@@ -73,8 +77,8 @@ export function renderCycle(view, params) {
         <div class="legend">
           <span><i class="lg flow"></i>Regla</span>
           <span><i class="lg predicted"></i>Prevista</span>
-          <span><i class="lg fertile"></i>Ventana fértil</span>
-          <span><i class="lg ovulation"></i>Ovulación</span>
+          ${s.irregular ? '' : '<span><i class="lg fertile"></i>Ventana fértil</span>'}
+          ${s.irregular ? '' : '<span><i class="lg ovulation"></i>Ovulación</span>'}
         </div>
       </section>
 
@@ -91,12 +95,16 @@ export function renderCycle(view, params) {
         <h2>Tus datos</h2>
         <div class="stats">
           <div><b>${s.cycleLength}</b><small>días de ciclo ${s.fromData ? 'de media' : '(por defecto)'}</small></div>
+          <div><b>${s.typical ?? '—'}</b><small>días, lo más habitual</small></div>
           <div><b>${s.periodLength}</b><small>días de regla</small></div>
+          <div><b>${s.shortest ?? '—'}</b><small>ciclo más corto</small></div>
+          <div><b>${s.longest ?? '—'}</b><small>ciclo más largo</small></div>
           <div><b>${s.starts.length}</b><small>reglas registradas</small></div>
         </div>
-        ${s.lengths.length ? `<p class="muted small">Ciclo más corto: ${s.shortest} días · más largo: ${s.longest} días</p>` : ''}
-        <p class="muted small">Las previsiones son una estimación a partir de tus ciclos anteriores. Con ciclos irregulares pueden fallar varios días.</p>
-        ${s.starts.length ? `<div class="history">${s.starts.slice().reverse().slice(0, 8).map((d, i, arr) => {
+        <p class="muted small">${s.irregular
+          ? 'Tus ciclos varían mucho entre sí, así que la media cuenta todos pero la fecha de la próxima regla es solo orientativa. No muestro ventana fértil porque con ciclos irregulares no sería fiable.'
+          : 'Las previsiones son una estimación a partir de todos tus ciclos anteriores.'}</p>
+        ${s.starts.length ? `<div class="history">${s.starts.slice().reverse().slice(0, 24).map((d, i, arr) => {
           const next = i === 0 ? null : arr[i - 1];
           return `<div><span>${shortDate(d)} ${parse(d).getFullYear()}</span><span>${next ? `${diffDays(next, d)} días` : 'ciclo actual'}</span></div>`;
         }).join('')}</div>` : ''}

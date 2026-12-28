@@ -136,7 +136,7 @@ export async function buildReport(from, to, { photos = true } = {}) {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9.5);
       doc.setTextColor(...muted);
-      doc.text(`Día ${info.day} del ciclo · fase ${info.phase.name.toLowerCase()}`, W - M, y, { align: 'right' });
+      doc.text(info.irregular && info.phase.id !== "menstrual" ? `Día ${info.day} del ciclo` : `Día ${info.day} del ciclo · fase ${info.phase.name.toLowerCase()}`, W - M, y, { align: 'right' });
     }
     y += 2.5;
 
