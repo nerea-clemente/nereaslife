@@ -21,6 +21,17 @@ function toIso(y, m, d) {
   return `${y}-${pad(m)}-${pad(d)}`;
 }
 
+// Algunos bancos ponen el mes primero (12/30/2026). Se decide una vez por documento.
+let monthFirst = false;
+function detectOrder(text) {
+  let dayFirst = 0, mFirst = 0;
+  for (const m of text.matchAll(/(?<!\d)(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})(?!\d)/g)) {
+    if (+m[1] > 12) dayFirst++;
+    else if (+m[2] > 12) mFirst++;
+  }
+  monthFirst = mFirst > dayFirst;
+}
+
 function findDate(text, fallbackYear) {
   let m = text.match(DATE_ISO);
   if (m) return { iso: toIso(+m[1], +m[2], +m[3]), raw: m[0] };
@@ -28,7 +39,7 @@ function findDate(text, fallbackYear) {
   if (m) {
     let y = m[3] ? +m[3] : fallbackYear;
     if (y < 100) y += 2000;
-    return { iso: toIso(y, +m[2], +m[1]), raw: m[0], noYear: !m[3] };
+    return { iso: monthFirst ? toIso(y, +m[1], +m[2]) : toIso(y, +m[2], +m[1]), raw: m[0], noYear: !m[3] };
   }
   m = text.match(DATE_WORD);
   if (m) {
@@ -63,6 +74,7 @@ function guessYear(text) {
 
 export function parseLines(lines) {
   const year = guessYear(lines.join('\n'));
+  detectOrder(lines.join('\n'));
   const rows = [];
   for (const raw of lines) {
     const line = raw.replace(/\s+/g, ' ').trim();
@@ -78,6 +90,8 @@ export function parseLines(lines) {
     let text = line.replace(date.raw, ' ');
     for (const a of amounts) text = text.replace(a.raw, ' ');
     text = text.replace(DATE_NUM, ' ').replace(DATE_ISO, ' ').replace(/\s+/g, ' ').replace(/^[\s|·:;-]+|[\s|·:;-]+$/g, '').trim();
+    // Columnas de estado que algunos bancos ponen al final ("Executed No", "Pending").
+    text = text.replace(/\s+(executed|pending|reserved|booked|ejecutad[oa]|pendiente|udført|reserveret)(\s+(no|yes|sí|si|ja|nej))?$/i, '').trim();
     if (!text) text = 'Sin concepto';
     rows.push({ date: date.iso, text, amount: amt.value, signed: amt.signed });
   }
@@ -163,6 +177,7 @@ function csvRows(text) {
     const cDebit = col(H_DEBIT);
     const cCredit = col(H_CREDIT);
     const year = guessYear(text);
+    detectOrder(text);
     const rows = [];
     for (const r of table.slice(headIdx + 1)) {
       const d = findDate(r[cDate] || '', year);
