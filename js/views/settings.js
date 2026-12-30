@@ -1,5 +1,6 @@
 import { state, save, flush, MOMENTS, uid, exportBackup, replaceState } from '../store.js';
 import { importRoutine } from '../routine.js';
+import { importForMe } from './forme.js';
 import { today, diffDays, iso } from '../dates.js';
 import { esc, bind, toast, shareFile, rerender } from '../ui.js';
 import { allPhotos, putPhoto, blobToDataURL } from '../photos.js';
@@ -185,6 +186,13 @@ export function renderSettings(view) {
         }
         flush();
         toast(added ? `${added} días de regla importados` : 'Ya tenías estos días');
+        input.value = '';
+        return;
+      }
+      if (data.kind === 'nereaslife-forme') {
+        importForMe(data);
+        flush();
+        toast('Para mí importado: lo tienes en Inicio');
         input.value = '';
         return;
       }

@@ -760,3 +760,19 @@ textarea.paste { margin: 12px 0; font-size: 15px; min-height: 170px; overflow: a
 .routine-done { color: var(--ok); margin-top: 6px; }
 .routine-note { color: var(--muted); margin: 4px 0 8px; }
 .segmented button small { color: var(--muted); font-weight: 400; margin-left: 2px; }
+
+/* Para mí */
+.fm-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.fm-row:first-of-type { border-top: 0; }
+.card-head + .fm-row { border-top: 0; }
+.fm-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.fm-text b { font-weight: 500; }
+.fm-text small { color: var(--muted); }
+.fm-row.met .fm-text small { color: var(--ok); }
+.fm-plus { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: none; font-size: 20px; line-height: 1; color: var(--accent); cursor: pointer; }
+.fm-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.card-head + .fm-item { border-top: 0; }
+.fm-item > div { display: flex; flex-direction: column; gap: 2px; }
+.fm-item b { font-weight: 500; }
+.fm-item small { color: var(--muted); }
+.fm-actions { display: flex; gap: 14px; }

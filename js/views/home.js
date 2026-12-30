@@ -6,6 +6,7 @@ import { plannedMeals } from './today.js';
 import { esc, bind, rerender } from '../ui.js';
 import { habitsHtml, bindHabits } from '../habits.js';
 import { routineHtml, bindRoutine, hasRoutine } from '../routine.js';
+import { forMeCardHtml, bindForMe, hasForMe } from './forme.js';
 import { upcoming, whenLabel } from './agenda.js';
 import { money, monthSummary, fmtMoney } from '../money.js';
 import { weekState } from '../budget.js';
@@ -157,6 +158,8 @@ export function renderHome(view) {
 
     ${hasRoutine() ? routineHtml(t) : ''}
 
+    ${hasForMe() ? forMeCardHtml(t) : ''}
+
     ${(st.habits || []).length ? `
     <section class="card">
       <div class="card-head"><h2>Hábitos</h2></div>
@@ -220,6 +223,7 @@ export function renderHome(view) {
 
   bindHabits(view);
   bindRoutine(view);
+  bindForMe(view);
 
   if (thisYear) {
     bind(view, { day: () => getYear(now.getFullYear()) }, (node) => {
