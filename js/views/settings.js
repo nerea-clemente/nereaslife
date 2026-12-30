@@ -201,9 +201,16 @@ export function renderSettings(view) {
         }
         if (d.fixed) m.fixed = d.fixed;
         if (d.rules) m.rules = { ...(m.rules || {}), ...d.rules };
-        for (const g of d.goals || []) if (!m.goals.some((x) => x.id === g.id)) m.goals.push(g);
+        // Si ya se importó antes, se actualiza en vez de duplicarse.
+        for (const g of d.goals || []) {
+          const cur = m.goals.find((x) => x.id === g.id);
+          if (cur) Object.assign(cur, g); else m.goals.push(g);
+        }
         let ev = 0;
-        for (const e of data.events || []) if (!state.events.some((x) => x.id === e.id)) { state.events.push(e); ev++; }
+        for (const e of data.events || []) {
+          const i = state.events.findIndex((x) => x.id === e.id);
+          if (i >= 0) state.events[i] = e; else { state.events.push(e); ev++; }
+        }
         flush();
         toast(`Presupuesto importado${ev ? ` y ${ev} recordatorios en la agenda` : ''}`);
         input.value = '';
