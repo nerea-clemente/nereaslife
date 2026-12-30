@@ -44,6 +44,7 @@ export function renderYear(view, params) {
   bind(view, { day: () => Y }, (node) => {
     if (node.dataset.bind?.endsWith('.done')) {
       node.closest('.goal')?.classList.toggle('done', node.checked);
+      if (node.dataset.bind.startsWith('areas.')) rerender();
     }
   });
 
@@ -55,6 +56,13 @@ export function renderYear(view, params) {
       flush();
       rerender();
       return focusLast(`[data-area="${add.dataset.addgoal}"] .goal textarea`);
+    }
+    const star = t.closest('[data-star]');
+    if (star) {
+      const [a, g] = star.dataset.star.split('.').map(Number);
+      Y.areas[a].goals[g].star = !Y.areas[a].goals[g].star;
+      flush();
+      return rerender();
     }
     const delg = t.closest('[data-delgoal]');
     if (delg) {
@@ -166,7 +174,11 @@ function visionTab(Y, year) {
 
 function goalsTab(Y) {
   return `
-    <p class="muted small intro">Tres por área como mucho, y concretos.</p>
+    ${starred(Y).length ? `
+      <section class="card">
+        <div class="card-head"><h2>Prioridades</h2></div>
+        ${starred(Y).map(([ai, gi, g]) => goalRow(`areas.${ai}.goals.${gi}`, g, '', '', `${ai}.${gi}`, true)).join('')}
+      </section>` : ''}
     ${Y.areas.map((a, ai) => `
       <section class="card area" data-area="${ai}">
         <div class="area-head">
@@ -174,21 +186,22 @@ function goalsTab(Y) {
           <button type="button" class="icon-btn small" data-delarea="${ai}" aria-label="Quitar área">×</button>
         </div>
         ${a.hint ? `<p class="muted small">${esc(a.hint)}</p>` : ''}
-        ${a.goals.map((g, gi) => goalRow(`areas.${ai}.goals.${gi}`, g, `data-delgoal="${ai}.${gi}"`, 'Objetivo concreto')).join('')}
-        ${a.goals.length < 3
-          ? `<button type="button" class="btn small ghost" data-addgoal="${ai}">+ Objetivo</button>`
-          : ``}
+        ${a.goals.map((g, gi) => goalRow(`areas.${ai}.goals.${gi}`, g, `data-delgoal="${ai}.${gi}"`, 'Objetivo concreto', `${ai}.${gi}`)).join('')}
+        <button type="button" class="btn small ghost" data-addgoal="${ai}">+ Objetivo</button>
       </section>`).join('')}
     <button type="button" class="btn ghost block" data-addarea>+ Añadir área</button>
   `;
 }
 
-function goalRow(path, g, delAttr, placeholder) {
+const starred = (Y) => Y.areas.flatMap((a, ai) => a.goals.map((g, gi) => [ai, gi, g])).filter(([, , g]) => g.star && g.text);
+
+function goalRow(path, g, delAttr, placeholder, starKey = null, readOnly = false) {
   return `
     <div class="goal ${g.done ? 'done' : ''}">
       <label class="check"><input type="checkbox" data-bind="${path}.done" ${g.done ? 'checked' : ''}><span class="box"></span></label>
-      <textarea rows="1" data-bind="${path}.text" placeholder="${placeholder}">${esc(g.text)}</textarea>
-      <button type="button" class="icon-btn small" ${delAttr} aria-label="Quitar">×</button>
+      ${readOnly ? `<p class="goal-text">${esc(g.text)}</p>` : `<textarea rows="1" data-bind="${path}.text" placeholder="${placeholder}">${esc(g.text)}</textarea>`}
+      ${starKey ? `<button type="button" class="star-btn ${g.star ? 'on' : ''}" data-star="${starKey}" aria-label="${g.star ? 'Quitar de prioridades' : 'Marcar como prioridad'}">${g.star ? '★' : '☆'}</button>` : ''}
+      ${readOnly ? '' : `<button type="button" class="icon-btn small" ${delAttr} aria-label="Quitar">×</button>`}
     </div>`;
 }
 

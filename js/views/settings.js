@@ -1,6 +1,7 @@
 import { state, save, flush, MOMENTS, uid, exportBackup, replaceState } from '../store.js';
 import { importRoutine } from '../routine.js';
 import { importForMe } from './forme.js';
+import { getYear } from '../plan.js';
 import { today, diffDays, iso } from '../dates.js';
 import { esc, bind, toast, shareFile, rerender } from '../ui.js';
 import { allPhotos, putPhoto, blobToDataURL } from '../photos.js';
@@ -187,6 +188,17 @@ export function renderSettings(view) {
         flush();
         toast(added ? `${added} días de regla importados` : 'Ya tenías estos días');
         input.value = '';
+        return;
+      }
+      if (data.kind === 'nereaslife-year') {
+        const Y = getYear(data.year);
+        const has = Y.areas.some((a) => a.goals.some((g) => g.text));
+        if (has && !confirm(`Esto cambia tus objetivos de ${data.year} por los del archivo. ¿Seguimos?`)) { input.value = ''; return; }
+        Y.areas = data.areas.map((a) => ({ id: uid(), name: a.name, hint: '', goals: a.goals.map((g) => ({ id: uid(), text: g.text, done: false, star: !!g.star })) }));
+        flush();
+        toast(`Objetivos de ${data.year} importados`);
+        input.value = '';
+        location.hash = `#/ano?y=${data.year}&t=objetivos`;
         return;
       }
       if (data.kind === 'nereaslife-forme') {
