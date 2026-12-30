@@ -103,6 +103,7 @@ const KEYWORDS = [
 
 export function merchantKey(text) {
   return String(text).toLowerCase()
+    .replace(/æ/g, 'ae').replace(/[øœ]/g, 'o').replace(/ß/g, 'ss')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/\b(compra|compra tarj\.?|tarj\.?|pago|card|visa|mastercard|pos|purchase|nota)\b/g, ' ')
     .replace(/[^a-z& ]+/g, ' ').replace(/\s+/g, ' ').trim()
@@ -112,10 +113,15 @@ export function merchantKey(text) {
 export function categorize(text) {
   const m = money();
   const k = merchantKey(text);
-  if (k && m.rules?.[k]) return m.rules[k];
+  if (k && m.rules) {
+    if (m.rules[k]) return m.rules[k];
+    // Una regla corta ("netto") vale para "netto calle mayor".
+    const hit = Object.keys(m.rules).filter((r) => k.startsWith(r + ' ')).sort((a, b) => b.length - a.length)[0];
+    if (hit) return m.rules[hit];
+  }
   const n = String(text).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   for (const [cat, rx] of KEYWORDS) if (rx.test(n) && m.categories.some((c) => c.id === cat)) return cat;
-  return 'otros';
+  return m.categories.some((c) => c.id === 'otros') ? 'otros' : m.categories[m.categories.length - 1]?.id || 'otros';
 }
 
 export function learnRule(text, cat) {

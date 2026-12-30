@@ -667,3 +667,4 @@ textarea.paste { margin: 12px 0; font-size: 15px; min-height: 170px; overflow: a
 .income-tag { color: var(--secondary) !important; }
 .cat-top span:first-child small { display: block; margin-left: 0; }
 .cat-top { align-items: flex-start; }
+.cat-note { grid-column: 1 / -1; font-size: 12px; margin: -2px 0 6px; }

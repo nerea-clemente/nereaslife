@@ -3,6 +3,7 @@ import { today, diffDays, iso } from '../dates.js';
 import { esc, bind, toast, shareFile, rerender } from '../ui.js';
 import { allPhotos, putPhoto, blobToDataURL } from '../photos.js';
 import { vevent, openCalendarFile } from '../ics.js';
+import { money } from '../money.js';
 
 
 export function renderSettings(view) {
@@ -184,6 +185,27 @@ export function renderSettings(view) {
         }
         flush();
         toast(added ? `${added} días de regla importados` : 'Ya tenías estos días');
+        input.value = '';
+        return;
+      }
+      if (data.kind === 'nereaslife-money') {
+        const m = money();
+        const hasTx = m.tx.length > 0;
+        if (!confirm(`Esto pone tu presupuesto${hasTx ? '. Tus movimientos ya apuntados se quedan' : ''}. ¿Seguimos?`)) { input.value = ''; return; }
+        const d = data.money || {};
+        for (const k of ['currency', 'alt', 'altRate', 'income']) if (d[k] !== undefined) m[k] = d[k];
+        if (d.categories) {
+          // Se conservan las categorías con movimientos que no estén en el archivo.
+          const keep = m.categories.filter((c) => !d.categories.some((n) => n.id === c.id) && m.tx.some((t) => t.cat === c.id));
+          m.categories = [...d.categories, ...keep];
+        }
+        if (d.fixed) m.fixed = d.fixed;
+        if (d.rules) m.rules = { ...(m.rules || {}), ...d.rules };
+        for (const g of d.goals || []) if (!m.goals.some((x) => x.id === g.id)) m.goals.push(g);
+        let ev = 0;
+        for (const e of data.events || []) if (!state.events.some((x) => x.id === e.id)) { state.events.push(e); ev++; }
+        flush();
+        toast(`Presupuesto importado${ev ? ` y ${ev} recordatorios en la agenda` : ''}`);
         input.value = '';
         return;
       }

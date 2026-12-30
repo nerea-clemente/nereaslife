@@ -329,6 +329,7 @@ function openBudget() {
         <input class="field" data-cname="${i}" value="${esc(c.name)}">
         <input type="text" inputmode="decimal" class="field num" data-cbudget="${i}" value="${c.budget ?? ''}" placeholder="—">
         <button type="button" class="icon-btn small" data-cdel="${i}" aria-label="Quitar">×</button>
+        ${c.note ? `<small class="cat-note">${esc(c.note)}</small>` : ''}
       </div>`).join('')}</div>
     <button type="button" class="btn small ghost" data-cadd>+ Añadir categoría</button>
     <div class="actions" style="margin-top:16px"><button type="button" class="btn" data-save>Guardar</button></div>`);
