@@ -162,10 +162,10 @@ export function renderMoney(view, params) {
             const limit = c.budget ? Number(c.budget) + carry : 0;
             const pct = limit ? Math.round((c.spent / limit) * 100) : null;
             const share = s.spent ? Math.round((c.spent / s.spent) * 100) : 0;
-            const taxi = c.id === 'transporte' && m.taxiMax ? ` · taxis ${taxisIn(month)} de ${m.taxiMax}` : '';
+            const notes = [c.spent ? `${share}% del gasto` : '', carry ? `${carry > 0 ? '+' : '−'}${fm(Math.abs(carry))} acumulado` : '', c.id === 'transporte' && m.taxiMax ? `taxis ${taxisIn(month)} de ${m.taxiMax}` : ''].filter(Boolean);
             return `
             <div class="cat-row">
-              <div class="cat-top"><span>${esc(c.name)}${c.spent || carry || taxi ? ` <small>${c.spent ? `${share}% del gasto` : ''}${carry ? `${c.spent ? ' · ' : ''}${carry > 0 ? '+' : '−'}${fm(Math.abs(carry))} acumulado` : ''}${taxi}</small>` : ''}</span><span class="${pct > 100 ? 'neg' : ''}">${fm(c.spent)}${limit ? ` <small>/ ${fm(limit)}</small>` : ''}</span></div>
+              <div class="cat-top"><span>${esc(c.name)}${notes.length ? ` <small>${notes.join(' · ')}</small>` : ''}</span><span class="${pct > 100 ? 'neg' : ''}">${fm(c.spent)}${limit ? ` <small>/ ${fm(limit)}</small>` : ''}</span></div>
               ${limit ? `<div class="progress ${pct > 100 ? 'over' : pct >= 85 ? 'near' : ''}"><i style="width:${Math.min(100, Math.max(0, pct))}%"></i></div>` : ''}
             </div>`;
           }).join('')}`).join('')}
