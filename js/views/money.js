@@ -169,6 +169,16 @@ export function renderMoney(view, params) {
               ${limit ? `<div class="progress ${pct > 100 ? 'over' : pct >= 85 ? 'near' : ''}"><i style="width:${Math.min(100, Math.max(0, pct))}%"></i></div>` : ''}
             </div>`;
           }).join('')}`).join('')}
+        ${trs.some((t) => t.goal) ? `
+          <div class="row-label">Ahorro y botes</div>
+          ${trs.filter((t) => t.goal).map((t) => {
+            const g = m.goals.find((x) => x.id === t.goal);
+            return `
+            <div class="cat-row">
+              <div class="cat-top"><span>${esc(g?.name || t.to)} <small>${t.done ? 'hecha' : `el ${dm(t.when)}`}</small></span><span>${fm(t.done ? Number(t.amount) : 0)} <small>/ ${fm(Number(t.amount))}</small></span></div>
+              <div class="progress"><i style="width:${t.done ? 100 : 0}%"></i></div>
+            </div>`;
+          }).join('')}` : ''}
       </section>
 
       ${showReview ? `
