@@ -224,7 +224,7 @@ export function renderSettings(view) {
           if (i >= 0) state.events[i] = e; else { state.events.push(e); ev++; }
         }
         flush();
-        toast(`Presupuesto importado${ev ? ` y ${ev} recordatorios en la agenda` : ''}`);
+        toast(`Presupuesto importado${data.version ? ` (${data.version})` : ''}${ev ? ` y ${ev} recordatorios en la agenda` : ''}`);
         input.value = '';
         return;
       }
