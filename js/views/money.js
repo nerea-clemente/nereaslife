@@ -36,7 +36,7 @@ function txRow(t, catName) {
   if (t.photo) sub.push('ticket');
   return `
     <button type="button" class="tx" data-tx="${esc(t.id)}">
-      <span class="tx-main"><b>${esc(label)}</b><small>${sub.join(' · ')}</small></span>
+      <span class="tx-main"><b>${esc(label)}</b><small>${sub.join(' | ')}</small></span>
       <span class="tx-amount ${t.type}">${t.type === 'gasto' ? '−' : t.amount < 0 ? '−' : '+'}${fm(Math.abs(t.amount))}</span>
     </button>`;
 }
@@ -143,7 +143,7 @@ export function renderMoney(view, params) {
           ${trs.map((t) => `
             <label class="check transfer-row ${t.done ? 'done' : ''}">
               <input type="checkbox" data-trdone="${esc(t.id)}" ${t.done ? 'checked' : ''}><span class="box"></span>
-              <span class="tr-main"><b>${esc(t.from)} → ${esc(t.to)}</b><small>${esc(t.purpose || '')}${t.purpose ? ' · ' : ''}${t.date ? 'una vez' : 'automática'}, ${dm(t.when)}</small></span>
+              <span class="tr-main"><b>${esc(t.from)} → ${esc(t.to)}</b><small>${esc(t.purpose || '')}${t.purpose ? ' | ' : ''}${t.date ? 'una vez' : 'automática'}, ${dm(t.when)}</small></span>
               <span class="tr-amount">${fm(Number(t.amount))}</span>
             </label>`).join('')}
         </section>` : `<button type="button" class="link-row link" data-transfers>Transferencias entre tus cuentas ›</button>`}
@@ -153,10 +153,10 @@ export function renderMoney(view, params) {
         ${s.budget ? `
           <div class="budget-total">
             <div class="progress ${s.spent > s.budget ? 'over' : ''}"><i style="width:${Math.min(100, Math.round((s.spent / s.budget) * 100))}%"></i></div>
-            <p class="muted small">${fm(s.spent)} de ${fm(s.budget)}${s.spent > s.budget ? ` · te has pasado ${fm(s.spent - s.budget)}` : ` · quedan ${fm(s.budget - s.spent)}`}</p>
+            <p class="muted small">${fm(s.spent)} de ${fm(s.budget)}${s.spent > s.budget ? ` | te has pasado ${fm(s.spent - s.budget)}` : ` | quedan ${fm(s.budget - s.spent)}`}</p>
           </div>` : '<p class="muted small">Pon un límite a cada categoría.</p>'}
         ${groups.map((g) => `
-          <div class="row-label">${g.title}${g.note ? ` <small>· ${g.note}</small>` : ''}</div>
+          <div class="row-label">${g.title}${g.note ? ` <small>| ${g.note}</small>` : ''}</div>
           ${g.cats.filter((c) => c.budget || c.spent).sort((a, b) => b.spent - a.spent).map((c) => {
             const carry = rolloverCarry(c, month);
             const limit = c.budget ? Number(c.budget) + carry : 0;
@@ -165,7 +165,7 @@ export function renderMoney(view, params) {
             const notes = [c.spent ? `${share}% del gasto` : '', carry ? `${carry > 0 ? '+' : '−'}${fm(Math.abs(carry))} acumulado` : '', c.id === 'transporte' && m.taxiMax ? `taxis ${taxisIn(month)} de ${m.taxiMax}` : ''].filter(Boolean);
             return `
             <div class="cat-row">
-              <div class="cat-top"><span>${esc(c.name)}${notes.length ? ` <small>${notes.join(' · ')}</small>` : ''}</span><span class="${pct > 100 ? 'neg' : ''}">${fm(c.spent)}${limit ? ` <small>/ ${fm(limit)}</small>` : ''}</span></div>
+              <div class="cat-top"><span>${esc(c.name)}${notes.length ? ` <small>${notes.join(' | ')}</small>` : ''}</span><span class="${pct > 100 ? 'neg' : ''}">${fm(c.spent)}${limit ? ` <small>/ ${fm(limit)}</small>` : ''}</span></div>
               ${limit ? `<div class="progress ${pct > 100 ? 'over' : pct >= 85 ? 'near' : ''}"><i style="width:${Math.min(100, Math.max(0, pct))}%"></i></div>` : ''}
             </div>`;
           }).join('')}`).join('')}
@@ -182,7 +182,7 @@ export function renderMoney(view, params) {
 
       <section class="card">
         <div class="card-head"><h2>Gastos fijos y suscripciones</h2><button type="button" class="link" data-fixed>Editar ›</button></div>
-        ${m.fixed.length ? m.fixed.map((f) => `<div class="tx"><span class="tx-main"><b>${esc(f.name)}</b><small>${esc(catName(f.cat))}${f.day ? ` · se cobra el día ${f.day}` : ''}</small></span><span class="tx-amount">${fm(Number(f.amount) || 0)}</span></div>`).join('')
+        ${m.fixed.length ? m.fixed.map((f) => `<div class="tx"><span class="tx-main"><b>${esc(f.name)}</b><small>${esc(catName(f.cat))}${f.day ? ` | se cobra el día ${f.day}` : ''}</small></span><span class="tx-amount">${fm(Number(f.amount) || 0)}</span></div>`).join('')
           + `<p class="muted small fixed-total">Total al mes: ${fmtMoney(m.fixed.reduce((a, f) => a + (Number(f.amount) || 0), 0))}</p>
              <button type="button" class="btn small ghost" data-subalerts>Avisarme 3 días antes de cada cobro</button>`
           : '<p class="muted small">Alquiler, gimnasio, suscripciones…</p>'}
@@ -222,7 +222,7 @@ export function renderMoney(view, params) {
           ${g.locked ? '' : ''}
           <div class="money-hero small"><b>${fmtMoney(shown)}</b>${g.target ? `<small>de ${fm(Number(g.target))}</small>` : g.keep ? `<small>mantener ${fm(g.keep)}</small>` : ''}</div>
           ${g.target ? `<div class="progress"><i style="width:${pct}%"></i></div>` : ''}
-          ${planned != null ? `<p class="small goal-compare">Previsto este mes: <b>${fm(planned)}</b>${real ? ` · real (${dm(real.month + '-01').split(' ')[1]}): <b>${fm(real.value)}</b> <span class="${real.value < planned ? 'neg' : 'pos'}">${real.value >= planned ? '+' : '−'}${fm(Math.abs(real.value - planned))}</span>` : ''}</p>` : ''}
+          ${planned != null ? `<p class="small goal-compare">Previsto este mes: <b>${fm(planned)}</b>${real ? ` | real (${dm(real.month + '-01').split(' ')[1]}): <b>${fm(real.value)}</b> <span class="${real.value < planned ? 'neg' : 'pos'}">${real.value >= planned ? '+' : '−'}${fm(Math.abs(real.value - planned))}</span>` : ''}</p>` : ''}
           ${g.target && !g.keep ? `<p class="muted small goal-meta">${p.left <= 0 ? 'Meta conseguida.' : p.perMonth != null ? `Te faltan ${fm(Math.max(0, g.target - shown))}. Para llegar en ${p.months === 1 ? 'este mes' : `${p.months} meses`}, aparta ${fmtMoney(Math.max(0, g.target - shown) / p.months, { alt: false, dec: 0 })} al mes.` : `Te faltan ${fm(p.left)}.`}</p>` : ''}
           ${extra ? `<p class="small suggest">Tienes ${fm(extra)} por encima de ${fm(g.keep)}. Sugerencia: pásalos a ${esc(m.goals.find((x) => x.locked)?.name || 'tu ahorro')}.</p><button type="button" class="btn small" data-overflow="${esc(g.id)}">Hecho, los he pasado</button>` : ''}
           <div class="actions tight">
@@ -253,7 +253,7 @@ export function renderMoney(view, params) {
           const ok = Date.now() >= ready.getTime();
           const hours = Math.ceil((ready.getTime() - Date.now()) / 3600e3);
           return `<div class="wish">
-            <div class="tx-main"><b>${esc(w.name)}</b><small>${w.price ? fm(w.price) + ' · ' : ''}${ok ? 'Ya puedes decidir' : `Espera ${hours} h más`}${/domin/i.test(w.name) ? ' · Solo si un cliente o proyecto lo paga' : ''}</small></div>
+            <div class="tx-main"><b>${esc(w.name)}</b><small>${w.price ? fm(w.price) + ' | ' : ''}${ok ? 'Ya puedes decidir' : `Espera ${hours} h más`}${/domin/i.test(w.name) ? ' | Solo si un cliente o proyecto lo paga' : ''}</small></div>
             <div class="actions tight">${ok ? `<button type="button" class="btn small" data-wishbuy="${esc(w.id)}">Lo compro</button>` : ''}<button type="button" class="btn small ghost" data-wishdrop="${esc(w.id)}">Ya no lo quiero</button></div>
           </div>`;
         }).join('')}
@@ -271,12 +271,12 @@ export function renderMoney(view, params) {
   view.innerHTML = `
     <header class="top">
       ${monthNav ? `<a class="icon-btn" href="${link({ m: shiftMonth(month, -1) })}" aria-label="Mes anterior">‹</a>` : '<span class="icon-btn ghost-btn"></span>'}
-      <div class="top-title"><h1>Dinero</h1><p>${tab === 'semana' && wk ? `Semana del ${dm(wk.start)}` : `${monthName(month)} · ${dm(periodStart(month))} – ${dm(periodEnd(month))}`}</p></div>
+      <div class="top-title"><h1>Dinero</h1><p>${tab === 'semana' && wk ? `Semana del ${dm(wk.start)}` : `${monthName(month)} | ${dm(periodStart(month))} – ${dm(periodEnd(month))}`}</p></div>
       ${monthNav ? `<a class="icon-btn" href="${link({ m: shiftMonth(month, 1) })}" aria-label="Mes siguiente">›</a>` : '<span class="icon-btn ghost-btn"></span>'}
     </header>
     <nav class="segmented">${TABS.map((t) => `<a class="${t.id === tab ? 'on' : ''}" href="#/dinero?m=${month}&t=${t.id}">${t.name}</a>`).join('')}</nav>
     ${body}
-    <button type="button" class="link-row link money-settings" data-currency>Moneda: ${m.currency}${m.alt ? ` · equivalente en ${m.alt}` : ''} ›</button>
+    <button type="button" class="link-row link money-settings" data-currency>Moneda: ${m.currency}${m.alt ? ` | equivalente en ${m.alt}` : ''} ›</button>
   `;
 
   view.addEventListener('click', (e) => {
@@ -409,7 +409,7 @@ function openImport(rows) {
           <label class="check"><input type="checkbox" data-on="${x.i}" ${x.on ? 'checked' : ''}><span class="box"></span></label>
           <div class="import-main">
             <b>${esc(x.text)}</b>
-            <small>${Number(x.date.slice(8))}/${Number(x.date.slice(5, 7))}${x.dup ? ' · ya estaba apuntado' : x.transfer ? ' · traspaso entre tus cuentas' : x.refund ? ' · devolución, no es un ingreso' : ''}</small>
+            <small>${Number(x.date.slice(8))}/${Number(x.date.slice(5, 7))}${x.dup ? ' | ya estaba apuntado' : x.transfer ? ' | traspaso entre tus cuentas' : x.refund ? ' | devolución, no es un ingreso' : ''}</small>
             ${x.type === 'gasto' ? `<select class="field" data-cat="${x.i}">${catOpts(x.cat)}</select>` : '<small class="income-tag">Ingreso</small>'}
           </div>
           <span class="tx-amount ${x.type}">${x.type === 'gasto' ? '−' : '+'}${fmtMoney(x.amount, { alt: false })}</span>
@@ -422,7 +422,7 @@ function openImport(rows) {
 
   const refresh = () => {
     const n = items.filter((x) => x.on).length;
-    node.querySelector('[data-totals]').innerHTML = `${n} seleccionados · gastos ${fmtMoney(total('gasto'), { alt: false })} · ingresos ${fmtMoney(total('ingreso'), { alt: false })}`;
+    node.querySelector('[data-totals]').innerHTML = `${n} seleccionados | gastos ${fmtMoney(total('gasto'), { alt: false })} | ingresos ${fmtMoney(total('ingreso'), { alt: false })}`;
     node.querySelector('[data-import]').textContent = `Importar ${n}`;
   };
   refresh();

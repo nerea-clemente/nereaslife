@@ -63,7 +63,7 @@ export function openReceipt(file) {
       </div>
       <div class="row-label">Categoría</div>
       <div class="chips" data-group="cat">${m.categories.map((c) => `<button type="button" class="chip ${c.id === data.cat ? 'on' : ''}" data-v="${esc(c.id)}">${esc(c.name)}</button>`).join('')}</div>
-      <div class="row-label">Productos <small>· para comparar precios entre súpers</small></div>
+      <div class="row-label">Productos <small>| para comparar precios entre súpers</small></div>
       <div class="receipt-items">${data.items.map((it, i) => `
         <div class="receipt-item">
           <input class="field" data-in="${i}" value="${esc(it.name)}">

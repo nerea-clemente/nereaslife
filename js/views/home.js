@@ -116,7 +116,7 @@ export function renderHome(view) {
     ${soon.length ? `
     <a class="card" href="#/agenda">
       <div class="card-head"><h2>Próximo</h2><span class="link">Agenda ›</span></div>
-      ${soon.map((e) => `<div class="soon"><span>${whenLabel(e.on)}</span><p>${e.time ? `${e.time} · ` : ''}${esc(e.title)}</p></div>`).join('')}
+      ${soon.map((e) => `<div class="soon"><span>${whenLabel(e.on)}</span><p>${e.time ? `${e.time} | ` : ''}${esc(e.title)}</p></div>`).join('')}
     </a>` : ''}
 
     <section class="card">
@@ -142,7 +142,7 @@ export function renderHome(view) {
       <small>Te quedan esta semana</small>
       <b>${fmtMoney(wk.left, { alt: false })}</b>
       <div class="progress"><i style="width:${Math.max(0, Math.min(100, Math.round((wk.left / Math.max(1, wk.budget + wk.carry)) * 100)))}%"></i></div>
-      <p class="small">${wk.status === 'red' ? 'Te has pasado: se resta de la semana que viene.' : `Hasta el ${Number(wk.end.slice(8))}/${Number(wk.end.slice(5, 7))} · gastado ${fmtMoney(wk.spent, { alt: false })}`}</p>
+      <p class="small">${wk.status === 'red' ? 'Te has pasado: se resta de la semana que viene.' : `Hasta el ${Number(wk.end.slice(8))}/${Number(wk.end.slice(5, 7))} | gastado ${fmtMoney(wk.spent, { alt: false })}`}</p>
     </a>` : showMoney ? `
     <a class="card" href="#/dinero">
       <div class="card-head"><h2>Dinero</h2><span class="link">Ver mes ›</span></div>

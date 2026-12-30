@@ -94,7 +94,7 @@ export function renderSettings(view) {
       </div>
     </section>
 
-    <p class="muted small center">Nereas Life · versión 0.4</p>
+    <p class="muted small center">Nereas Life | versión 0.4</p>
   `;
 
   bind(view, { day: () => st });

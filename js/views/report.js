@@ -29,7 +29,7 @@ export function renderReport(view, params) {
       </section>
 
       <section class="card">
-        <h2>Resumen · ${rangeLabel(from, to)}</h2>
+        <h2>Resumen | ${rangeLabel(from, to)}</h2>
         <div class="stats">
           <div><b>${s.logged}/${s.total}</b><small>días apuntados</small></div>
           <div><b>${s.sleep == null ? '—' : fmt(s.sleep) + ' h'}</b><small>sueño medio</small></div>

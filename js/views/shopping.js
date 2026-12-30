@@ -293,7 +293,7 @@ export function renderPrices(view) {
       <h2>Dónde gastas</h2>
       ${stores.length ? stores.map((s) => `
         <div class="cat-row">
-          <div class="cat-top"><span>${esc(s.name)} <small>${s.n} ${s.n === 1 ? 'compra' : 'compras'} · media ${fmtMoney(s.total / s.n, { alt: false, dec: 0 })}</small></span><span>${fmtMoney(s.total, { alt: false })}</span></div>
+          <div class="cat-top"><span>${esc(s.name)} <small>${s.n} ${s.n === 1 ? 'compra' : 'compras'} | media ${fmtMoney(s.total / s.n, { alt: false, dec: 0 })}</small></span><span>${fmtMoney(s.total, { alt: false })}</span></div>
           <div class="progress"><i style="width:${Math.round((s.total / max) * 100)}%"></i></div>
         </div>`).join('') : '<p class="muted small">Aún no hay compras con tienda.</p>'}
     </section>

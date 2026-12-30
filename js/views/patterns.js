@@ -152,7 +152,7 @@ export function renderPatterns(view, params) {
         <h2>Coinciden con molestias</h2>
         ${a.suspects.length ? a.suspects.map((f) => `
           <div class="food-row">
-            <div><b>${esc(f.name)}</b><small>${f.bad} de ${f.days} días con molestias${f.mal ? ` · te sentó mal ${f.mal} ${f.mal === 1 ? 'vez' : 'veces'}` : ''}</small></div>
+            <div><b>${esc(f.name)}</b><small>${f.bad} de ${f.days} días con molestias${f.mal ? ` | te sentó mal ${f.mal} ${f.mal === 1 ? 'vez' : 'veces'}` : ''}</small></div>
             <span class="rate">${pct(f.bad, f.days)}%</span>
           </div>`).join('')
         : '<p class="muted small">Ningún alimento destaca por ahora. Es buena señal, o que aún hay pocos datos.</p>'}
@@ -163,7 +163,7 @@ export function renderPatterns(view, params) {
         <h2>Te suelen sentar bien</h2>
         ${a.safe.length ? a.safe.map((f) => `
           <div class="food-row">
-            <div><b>${esc(f.name)}</b><small>${f.days} días · ${f.bad ? `${f.bad} con molestias` : 'sin molestias'}</small></div>
+            <div><b>${esc(f.name)}</b><small>${f.days} días | ${f.bad ? `${f.bad} con molestias` : 'sin molestias'}</small></div>
             <span class="rate ok">${pct(f.bad, f.days)}%</span>
           </div>`).join('')
         : '<p class="muted small">Todavía no hay alimentos con suficientes días para decirlo.</p>'}

@@ -43,7 +43,7 @@ export function whenLabel(date) {
 }
 
 export function eventLine(e) {
-  return `${e.time ? `${e.time} · ` : ''}${esc(e.title)}`;
+  return `${e.time ? `${e.time} | ` : ''}${esc(e.title)}`;
 }
 
 export function addToCalendar(e) {
@@ -87,7 +87,7 @@ export function renderAgenda(view, params) {
   const item = (e, showDate) => `
     <button type="button" class="event" data-edit="${esc(e.id)}">
       <span class="event-time">${e.time || 'Todo el día'}</span>
-      <span class="event-body"><b>${esc(e.title)}</b><small>${[showDate ? whenLabel(e.on) : '', typeName(e.type), e.alarm && e.alarm !== 'none' ? ALARMS.find((a) => a.value === e.alarm)?.label.toLowerCase() : ''].filter(Boolean).join(' · ')}</small></span>
+      <span class="event-body"><b>${esc(e.title)}</b><small>${[showDate ? whenLabel(e.on) : '', typeName(e.type), e.alarm && e.alarm !== 'none' ? ALARMS.find((a) => a.value === e.alarm)?.label.toLowerCase() : ''].filter(Boolean).join(' | ')}</small></span>
     </button>`;
 
   view.innerHTML = `

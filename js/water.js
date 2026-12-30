@@ -17,7 +17,7 @@ export function waterHtml(date) {
       <div class="owalas" aria-hidden="true">${bottles}</div>
       <div class="water-text">
         <b>${fmt(n)} de ${fmt(goal)} owalas</b>
-        <small>${fmt((n * ml) / 1000, 2)} L${n >= goal ? ' · objetivo cumplido' : ''}</small>
+        <small>${fmt((n * ml) / 1000, 2)} L${n >= goal ? ' | objetivo cumplido' : ''}</small>
       </div>
       <div class="water-btns">
         <button type="button" class="icon-btn" data-wadd="-0.5" aria-label="Quitar media owala" ${n <= 0 ? 'disabled' : ''}>−</button>

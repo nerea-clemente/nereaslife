@@ -18,13 +18,13 @@ export const LEVELS = [
 ];
 export const GYM_TYPES = ['Fuerza', 'Cardio', 'Clase', 'Pilates / yoga', 'Paseo largo', 'Otro'];
 export const BRISTOL = [
-  'Tipo 1 · bolitas duras',
-  'Tipo 2 · salchicha con bultos',
-  'Tipo 3 · salchicha con grietas',
-  'Tipo 4 · lisa y blanda',
-  'Tipo 5 · trozos blandos',
-  'Tipo 6 · pastosa',
-  'Tipo 7 · líquida',
+  'Tipo 1 | bolitas duras',
+  'Tipo 2 | salchicha con bultos',
+  'Tipo 3 | salchicha con grietas',
+  'Tipo 4 | lisa y blanda',
+  'Tipo 5 | trozos blandos',
+  'Tipo 6 | pastosa',
+  'Tipo 7 | líquida',
 ];
 
 export function plannedMeals(date) {
@@ -81,7 +81,7 @@ export function renderToday(view, params) {
   }).join('');
 
   const cycleLine = info
-    ? `Día ${info.day} del ciclo · ${info.phase.name}`
+    ? `Día ${info.day} del ciclo | ${info.phase.name}`
     : 'Marca el primer día de tu regla para ver el día del ciclo';
 
   view.innerHTML = `
@@ -139,9 +139,9 @@ export function renderToday(view, params) {
         <label for="sleep-h">Horas de sueño</label>
         <input id="sleep-h" type="number" inputmode="decimal" step="0.5" min="0" max="16" class="field num" data-bind="sleep.hours" data-type="number" value="${day.sleep.hours ?? ''}" placeholder="7,5">
       </div>
-      <div class="row-label">Calidad del sueño <small>1 fatal · 5 genial</small></div>
+      <div class="row-label">Calidad del sueño <small>1 fatal | 5 genial</small></div>
       ${chips('sleep.quality', scale(5), day.sleep.quality, { type: 'number' })}
-      <div class="row-label">Nivel de estrés <small>1 nada · 5 mucho</small></div>
+      <div class="row-label">Nivel de estrés <small>1 nada | 5 mucho</small></div>
       ${chips('stress', scale(5), day.stress, { type: 'number' })}
     </section>
 
@@ -209,7 +209,7 @@ export function renderToday(view, params) {
       const inf = infoFor(date);
       const strip = view.querySelector('.cycle-strip');
       strip.className = `cycle-strip phase-${inf ? inf.phase.id : 'none'}`;
-      strip.textContent = inf ? `Día ${inf.day} del ciclo · ${inf.phase.name}` : 'Marca el primer día de tu regla para ver el día del ciclo';
+      strip.textContent = inf ? `Día ${inf.day} del ciclo | ${inf.phase.name}` : 'Marca el primer día de tu regla para ver el día del ciclo';
     }
   });
 

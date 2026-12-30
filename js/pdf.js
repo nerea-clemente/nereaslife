@@ -95,8 +95,8 @@ export async function buildReport(from, to, { photos = true } = {}) {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(11);
   doc.setTextColor(...ink);
-  const who = [state.settings.name, state.settings.coachName ? `para ${state.settings.coachName}` : ''].filter(Boolean).join(' · ');
-  doc.text(`${who ? who + ' · ' : ''}${rangeLabel(from, to)}`, M, 27);
+  const who = [state.settings.name, state.settings.coachName ? `para ${state.settings.coachName}` : ''].filter(Boolean).join(' | ');
+  doc.text(`${who ? who + ' | ' : ''}${rangeLabel(from, to)}`, M, 27);
 
   // Resumen
   const s = summarize(from, to);
@@ -136,7 +136,7 @@ export async function buildReport(from, to, { photos = true } = {}) {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9.5);
       doc.setTextColor(...muted);
-      doc.text(info.irregular && info.phase.id !== "menstrual" ? `Día ${info.day} del ciclo` : `Día ${info.day} del ciclo · fase ${info.phase.name.toLowerCase()}`, W - M, y, { align: 'right' });
+      doc.text(info.irregular && info.phase.id !== "menstrual" ? `Día ${info.day} del ciclo` : `Día ${info.day} del ciclo | fase ${info.phase.name.toLowerCase()}`, W - M, y, { align: 'right' });
     }
     y += 2.5;
 
@@ -169,9 +169,9 @@ export async function buildReport(from, to, { photos = true } = {}) {
       if (g.hinchazon != null) dig.push(`Hinchazón: ${LEVEL[g.hinchazon]}${g.hinchazonDonde ? ` (${g.hinchazonDonde})` : ''}`);
       else if (g.hinchazonDonde) dig.push(`Hinchazón: ${g.hinchazonDonde}`);
       if (g.gases != null) dig.push(`Gases: ${LEVEL[g.gases]}`);
-      if (dig.length) lines.push(['Digestión', dig.join(' · ')]);
+      if (dig.length) lines.push(['Digestión', dig.join(' | ')]);
       if (g.deposiciones?.length) {
-        const list = g.deposiciones.map((x) => `${x.bristol ? BRISTOL[x.bristol - 1].replace(' · ', ', ') : 'sin tipo'}${x.time ? ` (${x.time})` : ''}`);
+        const list = g.deposiciones.map((x) => `${x.bristol ? BRISTOL[x.bristol - 1].replace(' | ', ', ') : 'sin tipo'}${x.time ? ` (${x.time})` : ''}`);
         lines.push(['Deposiciones', `${g.deposiciones.length}: ${list.join('; ')}`]);
       } else if (dig.length) {
         lines.push(['Deposiciones', 'Ninguna']);
@@ -179,7 +179,7 @@ export async function buildReport(from, to, { photos = true } = {}) {
       const sl = [];
       if (d.sleep?.hours != null) sl.push(`${fmt(d.sleep.hours)} h`);
       if (d.sleep?.quality != null) sl.push(`calidad ${d.sleep.quality}/5`);
-      if (sl.length) lines.push(['Sueño', sl.join(' · ')]);
+      if (sl.length) lines.push(['Sueño', sl.join(' | ')]);
       if (d.stress != null) lines.push(['Estrés', `${d.stress}/5`]);
       if (supps.length && Object.values(d.supps || {}).some(Boolean)) {
         const name = (x) => `${x.name}${x.moment ? ` (${MOMENTS.find((m) => m.id === x.moment)?.name.toLowerCase() || ''})` : ''}`;
@@ -193,7 +193,7 @@ export async function buildReport(from, to, { photos = true } = {}) {
       if (d.gym?.done === true) mv.push(`Gimnasio: sí${d.gym.type ? ` (${d.gym.type.toLowerCase()})` : ''}`);
       if (d.gym?.done === false) mv.push('Gimnasio: no');
       if (d.steps != null) mv.push(`${fmt(d.steps, 0)} pasos`);
-      if (mv.length) lines.push(['Movimiento', mv.join(' · ')]);
+      if (mv.length) lines.push(['Movimiento', mv.join(' | ')]);
       if (d.water) {
         const ml = Number(state.settings.bottleMl) || 750;
         lines.push(['Agua', `${fmt(d.water)} owalas (${fmt((d.water * ml) / 1000, 2)} L)`]);
@@ -203,7 +203,7 @@ export async function buildReport(from, to, { photos = true } = {}) {
       const parts = [];
       if (c.flow) parts.push(`Regla: ${FLOWS.find((f) => f.id === c.flow)?.name.toLowerCase()}`);
       if (c.symptoms?.length) parts.push(`Síntomas: ${c.symptoms.join(', ').toLowerCase()}`);
-      lines.push(['Ciclo', parts.join(' · ')]);
+      lines.push(['Ciclo', parts.join(' | ')]);
     }
     if (d?.notes) lines.push(['Notas', d.notes]);
 
