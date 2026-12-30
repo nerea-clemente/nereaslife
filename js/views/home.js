@@ -5,6 +5,7 @@ import { peekYear, getYear, getMonth, goalStats, defaultPlanYear, isFirstSunday,
 import { plannedMeals } from './today.js';
 import { esc, bind, rerender } from '../ui.js';
 import { habitsHtml, bindHabits } from '../habits.js';
+import { routineHtml, bindRoutine, hasRoutine } from '../routine.js';
 import { upcoming, whenLabel } from './agenda.js';
 import { money, monthSummary, fmtMoney } from '../money.js';
 import { weekState } from '../budget.js';
@@ -154,6 +155,8 @@ export function renderHome(view) {
       ${ms.budget ? `<div class="progress ${ms.spent > ms.budget ? 'over' : ''}" style="margin-top:16px"><i style="width:${Math.min(100, Math.round((ms.spent / ms.budget) * 100))}%"></i></div>` : ''}
     </a>` : ''}
 
+    ${hasRoutine() ? routineHtml(t) : ''}
+
     ${(st.habits || []).length ? `
     <section class="card">
       <div class="card-head"><h2>Hábitos</h2></div>
@@ -216,6 +219,7 @@ export function renderHome(view) {
   });
 
   bindHabits(view);
+  bindRoutine(view);
 
   if (thisYear) {
     bind(view, { day: () => getYear(now.getFullYear()) }, (node) => {

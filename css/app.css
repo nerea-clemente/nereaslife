@@ -750,3 +750,11 @@ textarea.paste { margin: 12px 0; font-size: 15px; min-height: 170px; overflow: a
 .price-row b { display: block; font-weight: 500; font-size: 14px; }
 .price-row div { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--secondary); margin-top: 2px; }
 .price-row .cheap { color: var(--ok); font-weight: 600; }
+
+/* Rutina */
+.routine .segmented { margin-bottom: 4px; }
+.segmented button { flex: 1; background: none; border: 0; font: inherit; text-align: center; padding: 10px 4px 12px; color: var(--muted); font-size: 14px; position: relative; cursor: pointer; }
+.segmented button.on { color: var(--ink); font-weight: 500; }
+.segmented button.on::after { content: ""; position: absolute; left: 30%; right: 30%; bottom: -1px; height: 1.5px; background: var(--accent); }
+.routine-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 12px; margin-top: 6px; border-top: 1px solid var(--line); }
+.routine-done { color: var(--ok); margin-top: 6px; }
