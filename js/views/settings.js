@@ -194,6 +194,10 @@ export function renderSettings(view) {
         const d = data.money || {};
         for (const k of ['currency', 'alt', 'altRate', 'income', 'weekly', 'taxiMax', 'since', 'stores', 'transferWords', 'holidays', 'klarnaFreeSince']) if (d[k] !== undefined) m[k] = d[k];
         delete m.businessName;
+        for (const id of data.remove?.transfers || []) m.transfers = (m.transfers || []).filter((t) => t.id !== id);
+        // Movimientos ya hechos que trae el archivo (por ejemplo, una transferencia marcada como hecha).
+        for (const t of d.tx || []) if (!m.tx.some((x) => x.id === t.id)) m.tx.push(t);
+        for (const [mo, done] of Object.entries(d.transfersDone || {})) m.transfersDone = { ...(m.transfersDone || {}), [mo]: { ...(m.transfersDone?.[mo] || {}), ...done } };
         // Listas con id: se actualizan las que ya estaban y se añaden las nuevas.
         for (const k of ['transfers', 'trips']) {
           m[k] ||= [];
