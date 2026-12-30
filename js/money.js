@@ -40,6 +40,11 @@ export function money() {
   m.fixed ||= [];
   m.fixedAdded ||= {};
   m.goals ||= [];
+  m.stores ||= [];
+  m.transfers ||= [];
+  m.trips ||= [];
+  m.wishes ||= [];
+  m.reviews ||= {};
   return m;
 }
 
@@ -64,7 +69,7 @@ export function monthTx(month) {
 
 export function monthSummary(month) {
   const m = money();
-  const tx = monthTx(month);
+  const tx = monthTx(month).filter((t) => !t.business);
   const income = tx.filter((t) => t.type === 'ingreso').reduce((a, t) => a + t.amount, 0);
   const spent = tx.filter((t) => t.type === 'gasto').reduce((a, t) => a + t.amount, 0);
   const saved = tx.filter((t) => t.type === 'ahorro').reduce((a, t) => a + t.amount, 0);
@@ -132,4 +137,10 @@ export function learnRule(text, cat) {
   m.rules[k] = cat;
 }
 
-export const looksLikeTransfer = (text) => /\b(traspaso|transfer(encia)? (a|entre) (mis|cuentas)|own account|savings|ahorro)/i.test(text);
+export function looksLikeTransfer(text) {
+  if (/\b(traspaso|transfer(encia)? (a|entre) (mis|cuentas)|own account|savings|ahorro)/i.test(text)) return true;
+  const k = merchantKey(text);
+  return (money().transferWords || []).some((w) => w && (` ${k} `).includes(` ${merchantKey(w)}`));
+}
+
+export const looksLikeRefund = (text) => /\b(devoluci|reembolso|abono|refund|refus|retur|tilbagebetal|kreditering)/i.test(merchantKey(text) + ' ' + String(text).toLowerCase());

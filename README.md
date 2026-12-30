@@ -12,6 +12,9 @@ Los datos se guardan solo en el propio móvil (no hay servidor ni cuentas). Desd
 - **Agenda**: citas y recordatorios, con opción de añadirlos al calendario del iPhone para que avise.
 - **Ciclo**: calendario, historial y estadísticas con todos los ciclos. Si son irregulares, la previsión es orientativa y no se muestra ventana fértil.
 - **Menú y compra**: menú semanal (se puede pegar el texto del PDF) y lista de la compra que sale sola del menú.
+- **Dinero, semana**: lo que te queda esta semana (tope semanal que arrastra lo que sobra o falta y se reinicia al cobrar), en verde, amarillo o rojo; foto del ticket leída en el propio móvil (tienda, fecha, total y productos); contador de taxis.
+- **Dinero, mes y ahorro**: transferencias con casilla de hecha, botes, ahorro previsto frente a real, viajes con presupuesto, lista de deseos con 48 horas de espera, avisos de cobros, contador de meses sin Klarna, gastos del negocio aparte, resumen mensual y sugerencias.
+- **Compra**: despensa, súper y precio de cada producto, total estimado, aviso si salen más de dos súpers, cerrar la compra apuntando el gasto, y comparación de precios entre súpers.
 - **Dinero**: importar el extracto del banco (PDF con texto o CSV, se lee en el propio móvil) con categorías automáticas que aprenden de tus correcciones; gastos e ingresos, presupuesto por categorías, gastos fijos que se apuntan cada mes con un toque y metas de ahorro con cuánto apartar al mes. Moneda configurable, con equivalente en otra.
 - **Mi año**: palabra del año, tablero de visión, objetivos por áreas y plan mensual.
 - **Informe**: PDF del periodo elegido para compartir con la coach.

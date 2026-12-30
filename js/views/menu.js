@@ -28,6 +28,7 @@ export function renderMenu(view, params) {
     <nav class="segmented">
       <a class="on" href="#/menu?w=${monday}">Menú</a>
       <a href="#/compra?w=${monday}">Compra</a>
+      <a href="#/precios">Precios</a>
     </nav>
 
     <div class="actions">

@@ -8,6 +8,7 @@ import { waterHtml, bindWater } from '../water.js';
 import { habitsHtml, bindHabits } from '../habits.js';
 import { upcoming, whenLabel } from './agenda.js';
 import { money, monthSummary, fmtMoney } from '../money.js';
+import { weekState } from '../budget.js';
 
 const QUOTES = [
   'Las mañanas lentas también cuentan.',
@@ -82,6 +83,7 @@ export function renderHome(view) {
   const mon = money();
   const ms = monthSummary(t.slice(0, 7));
   const showMoney = ms.tx.length > 0 || ms.budget > 0;
+  const wk = weekState();
   const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 
   view.innerHTML = `
@@ -141,7 +143,13 @@ export function renderHome(view) {
         : `<p class="muted small">No hay menú para hoy. <a class="link" href="#/menu">Añadir el menú de la semana</a></p>`}
     </section>
 
-    ${showMoney ? `
+    ${wk ? `
+    <a class="card week-hero home ${wk.status}" href="#/dinero?t=semana">
+      <small>Te quedan esta semana</small>
+      <b>${fmtMoney(wk.left, { alt: false })}</b>
+      <div class="progress"><i style="width:${Math.max(0, Math.min(100, Math.round((wk.left / Math.max(1, wk.budget + wk.carry)) * 100)))}%"></i></div>
+      <p class="small">${wk.status === 'red' ? 'Te has pasado: se resta de la semana que viene.' : `Hasta el ${Number(wk.end.slice(8))}/${Number(wk.end.slice(5, 7))} · gastado ${fmtMoney(wk.spent, { alt: false })}`}</p>
+    </a>` : showMoney ? `
     <a class="card" href="#/dinero">
       <div class="card-head"><h2>Dinero</h2><span class="link">Ver mes ›</span></div>
       <div class="mini-stats three">

@@ -5,7 +5,7 @@ import { renderCycle } from './views/cycle.js';
 import { renderMenu } from './views/menu.js';
 import { renderReport } from './views/report.js';
 import { renderSettings } from './views/settings.js';
-import { renderShopping } from './views/shopping.js';
+import { renderShopping, renderPrices } from './views/shopping.js';
 import { renderPatterns } from './views/patterns.js';
 import { renderAgenda } from './views/agenda.js';
 import { renderMoney } from './views/money.js';
@@ -20,13 +20,14 @@ const routes = {
   informe: renderReport,
   ajustes: renderSettings,
   compra: renderShopping,
+  precios: renderPrices,
   patrones: renderPatterns,
   agenda: renderAgenda,
   dinero: renderMoney,
 };
 
 // Pantallas que cuelgan de una pestaña.
-const TAB_OF = { compra: 'menu', patrones: 'hoy', informe: 'inicio', ajustes: 'inicio', ano: 'inicio', dinero: 'inicio' };
+const TAB_OF = { compra: 'menu', precios: 'menu', patrones: 'hoy', informe: 'inicio', ajustes: 'inicio', ano: 'inicio', dinero: 'inicio' };
 
 const main = document.getElementById('main');
 let lastRoute = null;

@@ -193,7 +193,12 @@ export function renderSettings(view) {
         const hasTx = m.tx.length > 0;
         if (!confirm(`Esto pone tu presupuesto${hasTx ? '. Tus movimientos ya apuntados se quedan' : ''}. ¿Seguimos?`)) { input.value = ''; return; }
         const d = data.money || {};
-        for (const k of ['currency', 'alt', 'altRate', 'income']) if (d[k] !== undefined) m[k] = d[k];
+        for (const k of ['currency', 'alt', 'altRate', 'income', 'weekly', 'taxiMax', 'since', 'stores', 'transferWords', 'businessName', 'klarnaFreeSince']) if (d[k] !== undefined) m[k] = d[k];
+        // Listas con id: se actualizan las que ya estaban y se añaden las nuevas.
+        for (const k of ['transfers', 'trips']) {
+          m[k] ||= [];
+          for (const x of d[k] || []) { const i = m[k].findIndex((y) => y.id === x.id); if (i >= 0) m[k][i] = { ...m[k][i], ...x }; else m[k].push(x); }
+        }
         if (d.categories) {
           // Se conservan las categorías con movimientos que no estén en el archivo.
           const keep = m.categories.filter((c) => !d.categories.some((n) => n.id === c.id) && m.tx.some((t) => t.cat === c.id));
