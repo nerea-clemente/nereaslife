@@ -1,40 +1,21 @@
 // Tope semanal, día de cobro, transferencias del mes, botes y sugerencias.
 import { money } from './money.js';
-import { today, addDays, diffDays, iso } from './dates.js';
+import { today, addDays, diffDays } from './dates.js';
+import { shiftMonth, lastBusinessDay, periodStart, periodEnd, finMonthOf, inFinMonth } from './finmonth.js';
 
-const ym = (d) => d.slice(0, 7);
-export const shiftMonth = (month, n) => {
-  const [y, m] = month.split('-').map(Number);
-  const d = new Date(y, m - 1 + n, 1);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-};
+export { shiftMonth, lastBusinessDay } from './finmonth.js';
 
-// Último día laborable (lunes a viernes) del mes. No tiene en cuenta festivos.
-export function lastBusinessDay(month) {
-  const [y, m] = month.split('-').map(Number);
-  const d = new Date(y, m, 0);
-  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1);
-  return iso(d);
-}
-
-export function paydayFor(date) {
-  const p = lastBusinessDay(ym(date));
-  return date >= p ? p : lastBusinessDay(shiftMonth(ym(date), -1));
-}
-export function nextPayday(date) {
-  const p = lastBusinessDay(ym(date));
-  return date < p ? p : lastBusinessDay(shiftMonth(ym(date), 1));
-}
+// Día de cobro con el que empezó el mes de dinero de esa fecha, y el siguiente.
+export const paydayFor = (date) => periodStart(finMonthOf(date));
+export const nextPayday = (date) => lastBusinessDay(finMonthOf(date));
 
 const isTaxi = (t) => t.taxi || /\b(taxi|taxa|dantaxi|uber(?! ?eats)|bolt|viggo|cabify)\b/i.test(t.note || '');
-
-export const personal = (t) => !t.business;
 
 // Gasto que cuenta para el tope semanal: categorías marcadas como "del día a día".
 export function weeklySpent(from, to) {
   const m = money();
   const cats = new Set(m.categories.filter((c) => c.weekly).map((c) => c.id));
-  return m.tx.filter((t) => t.type === 'gasto' && personal(t) && cats.has(t.cat) && t.date >= from && t.date <= to)
+  return m.tx.filter((t) => t.type === 'gasto' && cats.has(t.cat) && t.date >= from && t.date <= to)
     .reduce((a, t) => a + t.amount, 0);
 }
 
@@ -65,7 +46,7 @@ export function weekState(date = today()) {
 }
 
 export function taxisIn(month) {
-  return money().tx.filter((t) => t.type === 'gasto' && personal(t) && t.date.startsWith(month) && isTaxi(t)).length;
+  return money().tx.filter((t) => t.type === 'gasto' && inFinMonth(t.date, month) && isTaxi(t)).length;
 }
 
 // Categorías que acumulan lo que sobra (por ejemplo, regalos) desde el primer mes del presupuesto.
@@ -75,7 +56,7 @@ export function rolloverCarry(cat, month) {
   const from = m.since || month;
   let carry = 0;
   for (let mo = from; mo < month; mo = shiftMonth(mo, 1)) {
-    const spent = m.tx.filter((t) => t.type === 'gasto' && personal(t) && t.cat === cat.id && t.date.startsWith(mo)).reduce((a, t) => a + t.amount, 0);
+    const spent = m.tx.filter((t) => t.type === 'gasto' && t.cat === cat.id && inFinMonth(t.date, mo)).reduce((a, t) => a + t.amount, 0);
     carry += Number(cat.budget) - spent;
   }
   return Math.round(carry * 100) / 100;
@@ -84,8 +65,11 @@ export function rolloverCarry(cat, month) {
 // Transferencias que tocan en un mes: automáticas activas y las de una sola vez.
 export function transfersFor(month) {
   const m = money();
-  return (m.transfers || []).filter((t) => (t.date ? t.date.startsWith(month) : (!t.start || t.start <= month) && (!t.end || t.end >= month)))
-    .map((t) => ({ ...t, when: t.date || lastBusinessDay(month), done: !!m.transfersDone?.[month]?.[t.id] }));
+  // Las automáticas salen el último día laborable, que es el primer día del mes de dinero.
+  // "Desde" y "hasta" son el mes del calendario en que se hace la transferencia.
+  const cal = shiftMonth(month, -1);
+  return (m.transfers || []).filter((t) => (t.date ? inFinMonth(t.date, month) : (!t.start || t.start <= cal) && (!t.end || t.end >= cal)))
+    .map((t) => ({ ...t, when: t.date || lastBusinessDay(cal), done: !!m.transfersDone?.[month]?.[t.id] }));
 }
 
 export function setTransferDone(t, month, done, uid) {
@@ -116,9 +100,10 @@ export function plannedBalance(goal, month) {
   let total = Number(goal.initial) || 0;
   for (const t of m.transfers || []) {
     if (t.goal !== goal.id) continue;
-    if (t.date) { if (ym(t.date) <= month) total += Number(t.amount); continue; }
-    const from = t.start || m.since || month;
-    for (let mo = from; mo <= month && (!t.end || mo <= t.end); mo = shiftMonth(mo, 1)) total += Number(t.amount);
+    if (t.date) { if (t.date <= periodEnd(month)) total += Number(t.amount); continue; }
+    const last = shiftMonth(month, -1);
+    const from = t.start || shiftMonth(m.since || month, -1);
+    for (let mo = from; mo <= last && (!t.end || mo <= t.end); mo = shiftMonth(mo, 1)) total += Number(t.amount);
   }
   return total;
 }
@@ -134,7 +119,7 @@ export function flexibleLeftover(month) {
   const cats = m.categories.filter((c) => c.weekly && c.budget);
   const budget = cats.reduce((a, c) => a + Number(c.budget), 0);
   const ids = new Set(cats.map((c) => c.id));
-  const spent = m.tx.filter((t) => t.type === 'gasto' && personal(t) && ids.has(t.cat) && t.date.startsWith(month)).reduce((a, t) => a + t.amount, 0);
+  const spent = m.tx.filter((t) => t.type === 'gasto' && ids.has(t.cat) && inFinMonth(t.date, month)).reduce((a, t) => a + t.amount, 0);
   return budget - spent;
 }
 

@@ -1,5 +1,6 @@
 // Dinero: movimientos, presupuesto por categorías, gastos fijos y planes de ahorro.
 import { state } from './store.js';
+import { inFinMonth } from './finmonth.js';
 
 export const DEFAULT_CATEGORIES = [
   { id: 'casa', name: 'Casa', budget: null },
@@ -64,12 +65,12 @@ export function fmtMoney(n, { alt = true, dec } = {}) {
 export const symbol = () => (CURRENCIES.find((c) => c.id === money().currency) || CURRENCIES[0]).symbol;
 
 export function monthTx(month) {
-  return money().tx.filter((t) => t.date.startsWith(month));
+  return money().tx.filter((t) => inFinMonth(t.date, month));
 }
 
 export function monthSummary(month) {
   const m = money();
-  const tx = monthTx(month).filter((t) => !t.business);
+  const tx = monthTx(month);
   const income = tx.filter((t) => t.type === 'ingreso').reduce((a, t) => a + t.amount, 0);
   const spent = tx.filter((t) => t.type === 'gasto').reduce((a, t) => a + t.amount, 0);
   const saved = tx.filter((t) => t.type === 'ahorro').reduce((a, t) => a + t.amount, 0);

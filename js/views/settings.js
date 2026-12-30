@@ -193,7 +193,8 @@ export function renderSettings(view) {
         const hasTx = m.tx.length > 0;
         if (!confirm(`Esto pone tu presupuesto${hasTx ? '. Tus movimientos ya apuntados se quedan' : ''}. ¿Seguimos?`)) { input.value = ''; return; }
         const d = data.money || {};
-        for (const k of ['currency', 'alt', 'altRate', 'income', 'weekly', 'taxiMax', 'since', 'stores', 'transferWords', 'businessName', 'klarnaFreeSince']) if (d[k] !== undefined) m[k] = d[k];
+        for (const k of ['currency', 'alt', 'altRate', 'income', 'weekly', 'taxiMax', 'since', 'stores', 'transferWords', 'holidays', 'klarnaFreeSince']) if (d[k] !== undefined) m[k] = d[k];
+        delete m.businessName;
         // Listas con id: se actualizan las que ya estaban y se añaden las nuevas.
         for (const k of ['transfers', 'trips']) {
           m[k] ||= [];

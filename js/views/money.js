@@ -1,7 +1,8 @@
 import { save, uid } from '../store.js';
 import { today, addDays, diffDays, MONTHS } from '../dates.js';
-import { esc, sheet, toast, rerender, shareFile } from '../ui.js';
+import { esc, sheet, toast, rerender } from '../ui.js';
 import { money, fmtMoney, monthSummary, monthTx, goalPlan, symbol, CURRENCIES, categorize, learnRule, looksLikeTransfer, looksLikeRefund, merchantKey } from '../money.js';
+import { finMonthOf, inFinMonth, periodStart, periodEnd, dateInFinMonth } from '../finmonth.js';
 import { weekState, taxisIn, rolloverCarry, transfersFor, setTransferDone, plannedBalance, lastRealBalance, flexibleLeftover, klarnaMonths, wishReadyAt, lastBusinessDay, shiftMonth } from '../budget.js';
 import { openReceipt } from './receipt.js';
 import { vevent, openCalendarFile } from '../ics.js';
@@ -32,7 +33,6 @@ function txRow(t, catName) {
   const m = money();
   const label = t.note || (t.type === 'ingreso' ? 'Ingreso' : t.type === 'ahorro' ? 'Ahorro' : catName(t.cat));
   const sub = [t.type === 'ingreso' ? 'Ingreso' : t.type === 'ahorro' ? 'Ahorro' : catName(t.cat)];
-  if (t.business) sub.push(esc(m.businessName || 'Negocio'));
   if (t.photo) sub.push('ticket');
   return `
     <button type="button" class="tx" data-tx="${esc(t.id)}">
@@ -43,23 +43,23 @@ function txRow(t, catName) {
 
 export function renderMoney(view, params) {
   const m = money();
-  const month = params.get('m') || today().slice(0, 7);
+  const month = params.get('m') || finMonthOf(today());
+  const cur = finMonthOf(today());
   const wk = weekState();
-  const tab = params.get('t') === 'negocio' ? 'negocio' : TABS.find((t) => t.id === params.get('t'))?.id || (wk ? 'semana' : 'mes');
+  const tab = TABS.find((t) => t.id === params.get('t'))?.id || (wk ? 'semana' : 'mes');
   const s = monthSummary(month);
   const catName = (id) => m.categories.find((c) => c.id === id)?.name || 'Otros';
   const link = (o) => `#/dinero?${new URLSearchParams({ m: month, t: tab, ...o })}`;
-  const biz = m.businessName || 'Negocio';
 
   let body = '';
   if (tab === 'semana') {
     if (!wk) {
       body = `<section class="card"><h2>Tope semanal</h2><p class="muted small">Pon cuánto quieres gastar a la semana en el día a día y te digo cada día cuánto te queda.</p><button type="button" class="btn small" data-weekly>Poner tope semanal</button></section>`;
     } else {
-      const wtx = m.tx.filter((t) => t.type === 'gasto' && !t.business && t.date >= wk.start && t.date <= wk.end && m.categories.find((c) => c.id === t.cat)?.weekly)
+      const wtx = m.tx.filter((t) => t.type === 'gasto' && t.date >= wk.start && t.date <= wk.end && m.categories.find((c) => c.id === t.cat)?.weekly)
         .sort((a, b) => b.date.localeCompare(a.date));
-      const taxiCat = m.taxiMax ? taxisIn(today().slice(0, 7)) : null;
-      const change = m.reviews[shiftMonth(today().slice(0, 7), -1)]?.change;
+      const taxiCat = m.taxiMax ? taxisIn(cur) : null;
+      const change = m.reviews[shiftMonth(cur, -1)]?.change;
       body = `
         <section class="card week-hero ${wk.status}">
           <small>Te quedan esta semana</small>
@@ -103,10 +103,9 @@ export function renderMoney(view, params) {
     const prev2 = shiftMonth(month, -2);
     const nordnet = (m.transfers || []).find((t) => t.goal && t.bump && (!t.date) && (!t.start || t.start <= month) && (!t.end || t.end >= month));
     const suggestBump = nordnet && m.since && prev2 >= m.since && flexibleLeftover(prev1) >= 500 && flexibleLeftover(prev2) >= 500 && !m.dismissed?.[`bump-${month}`];
-    const bizTx = monthTx(month).filter((t) => t.business);
     const rev = m.reviews[month] || {};
     const over = s.byCat.filter((c) => c.budget && c.spent > Number(c.budget) + rolloverCarry(c, month));
-    const showReview = month < today().slice(0, 7) || today() >= addDays(lastBusinessDay(month), -3);
+    const showReview = month < cur || today() >= addDays(periodEnd(month), -3);
     const groups = [
       { title: 'Del día a día', note: m.weekly ? `Cuentan para los ${fm(Number(m.weekly))} a la semana` : '', cats: s.byCat.filter((c) => c.weekly) },
       { title: 'Resto', cats: s.byCat.filter((c) => !c.weekly) },
@@ -191,9 +190,7 @@ export function renderMoney(view, params) {
           + `<p class="muted small fixed-total">Total al mes: ${fmtMoney(m.fixed.reduce((a, f) => a + (Number(f.amount) || 0), 0))}</p>
              <button type="button" class="btn small ghost" data-subalerts>Avisarme 3 días antes de cada cobro</button>`
           : '<p class="muted small">Alquiler, gimnasio, suscripciones… Apúntalos una vez y cada mes los añades con un toque.</p>'}
-      </section>
-
-      ${bizTx.length || m.businessName ? `<a class="link-row link" href="#/dinero?m=${month}&t=negocio">${esc(biz)}: ${fm(bizTx.reduce((a, t) => a + (t.type === 'gasto' ? t.amount : 0), 0))} en gastos este mes, aparte de lo personal ›</a>` : ''}`;
+      </section>`;
   }
 
   if (tab === 'movimientos') {
@@ -213,29 +210,12 @@ export function renderMoney(view, params) {
       </section>`;
   }
 
-  if (tab === 'negocio') {
-    const list = monthTx(month).filter((t) => t.business).sort((a, b) => b.date.localeCompare(a.date));
-    const total = list.filter((t) => t.type === 'gasto').reduce((a, t) => a + t.amount, 0);
-    body = `
-      <section class="card">
-        <div class="money-hero"><small>${esc(biz)} · gastos de ${MONTHS[Number(month.slice(5)) - 1]}</small><b>${fmtMoney(total)}</b></div>
-        <p class="muted small">Separado de lo personal: no cuenta en tu semana ni en tu presupuesto. Al hacer la foto del ticket, marca "Es de ${esc(biz)}".</p>
-        <div class="actions tight">
-          <label class="btn small">Foto del ticket<input type="file" accept="image/*" hidden data-receipt data-biz></label>
-          ${list.length ? '<button type="button" class="btn small ghost" data-bizexport>Exportar para la gestoría</button>' : ''}
-        </div>
-      </section>
-      <section class="card">
-        ${list.length ? list.map((t) => txRow(t, catName)).join('') : '<p class="muted small">Nada este mes.</p>'}
-      </section>`;
-  }
-
   if (tab === 'ahorro') {
     const km = klarnaMonths();
     body = `
       ${m.goals.map((g) => {
         const p = goalPlan(g);
-        const planned = (m.transfers || []).some((t) => t.goal === g.id) ? plannedBalance(g, today().slice(0, 7)) : null;
+        const planned = (m.transfers || []).some((t) => t.goal === g.id) ? plannedBalance(g, cur) : null;
         const real = lastRealBalance(g);
         const shown = real ? real.value : p.saved;
         const pct = g.target ? Math.min(100, Math.round((shown / g.target) * 100)) : 0;
@@ -296,7 +276,7 @@ export function renderMoney(view, params) {
   view.innerHTML = `
     <header class="top">
       ${monthNav ? `<a class="icon-btn" href="${link({ m: shiftMonth(month, -1) })}" aria-label="Mes anterior">‹</a>` : '<span class="icon-btn ghost-btn"></span>'}
-      <div class="top-title"><h1>Dinero</h1><p>${tab === 'semana' && wk ? `Semana del ${dm(wk.start)}` : tab === 'negocio' ? `${esc(biz)} · ${monthName(month)}` : monthName(month)}</p></div>
+      <div class="top-title"><h1>Dinero</h1><p>${tab === 'semana' && wk ? `Semana del ${dm(wk.start)}` : `${monthName(month)} · ${dm(periodStart(month))} – ${dm(periodEnd(month))}`}</p></div>
       ${monthNav ? `<a class="icon-btn" href="${link({ m: shiftMonth(month, 1) })}" aria-label="Mes siguiente">›</a>` : '<span class="icon-btn ghost-btn"></span>'}
     </header>
     <nav class="segmented">${TABS.map((t) => `<a class="${t.id === tab ? 'on' : ''}" href="#/dinero?m=${month}&t=${t.id}">${t.name}</a>`).join('')}</nav>
@@ -360,13 +340,10 @@ export function renderMoney(view, params) {
     const dis = t.closest('[data-dismiss]');
     if (dis) { (m.dismissed ||= {})[dis.dataset.dismiss] = true; save(); return rerender(); }
     if (t.closest('[data-subalerts]')) return subscriptionAlerts();
-    if (t.closest('[data-bizexport]')) return exportBusiness(month);
     if (t.closest('[data-addfixed]')) {
-      const dayMax = new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate();
       for (const f of m.fixed) {
         if (!Number(f.amount)) continue;
-        const day = String(Math.min(dayMax, Number(f.day) || 1)).padStart(2, '0');
-        m.tx.push({ id: uid(), date: `${month}-${day}`, amount: Number(f.amount), type: 'gasto', cat: f.cat, note: f.name });
+        m.tx.push({ id: uid(), date: dateInFinMonth(month, Number(f.day) || 1), amount: Number(f.amount), type: 'gasto', cat: f.cat, note: f.name });
       }
       m.fixedAdded[month] = true;
       save();
@@ -394,7 +371,7 @@ export function renderMoney(view, params) {
     if (rc?.files?.[0]) {
       const file = rc.files[0];
       rc.value = '';
-      return openReceipt(file, { business: rc.hasAttribute('data-biz') });
+      return openReceipt(file);
     }
     const input = e.target.closest('[data-statement]');
     if (!input?.files?.[0]) return;
@@ -423,7 +400,7 @@ function openImport(rows) {
     const refund = type === 'ingreso' && looksLikeRefund(r.text);
     return { i, ...r, type, amount, cat: type === 'gasto' ? categorize(r.text) : null, on: !dup && !transfer && !refund, dup, transfer, refund };
   });
-  const months = [...new Set(items.map((x) => x.date.slice(0, 7)))].sort();
+  const months = [...new Set(items.map((x) => finMonthOf(x.date)))].sort();
   const total = (type) => items.filter((x) => x.on && x.type === type).reduce((a, x) => a + x.amount, 0);
   const catOpts = (sel) => m.categories.map((c) => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
 
@@ -512,7 +489,7 @@ function wireChips(node, obj) {
 
 function openTx(existing, type, month, preset = {}) {
   const m = money();
-  const defDate = today().startsWith(month) ? today() : `${month}-01`;
+  const defDate = inFinMonth(today(), month) ? today() : periodStart(month);
   const defCat = m.categories.some((c) => c.id === 'super') ? 'super' : m.categories[0]?.id;
   const tx = existing ? { ...existing } : { id: uid(), date: defDate, amount: null, type, cat: type === 'gasto' ? defCat : null, note: '', ...Object.fromEntries(Object.entries(preset).filter(([, v]) => v !== undefined)) };
   if (tx.type === 'ahorro') return openContrib(tx.goal, tx.amount < 0, month, existing);
@@ -525,7 +502,7 @@ function openTx(existing, type, month, preset = {}) {
     ${tx.type === 'gasto' ? `
       ${m.trips.length ? `<label class="stack">Viaje <small>(opcional)</small><select class="field" data-f="trip"><option value="">Ninguno</option>${m.trips.map((t) => `<option value="${esc(t.id)}" ${t.id === tx.trip ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>` : ''}
       <label class="check toggle-line"><input type="checkbox" data-f="taxi" ${tx.taxi ? 'checked' : ''}><span class="box"></span><span>Es un taxi</span></label>
-      ${m.businessName ? `<label class="check toggle-line"><input type="checkbox" data-f="business" ${tx.business ? 'checked' : ''}><span class="box"></span><span>Es de ${esc(m.businessName)}</span></label>` : ''}` : ''}
+` : ''}
     ${tx.photo ? '<button type="button" class="btn small ghost" data-photo>Ver el ticket</button>' : ''}
     <div class="actions">
       ${existing ? '<button type="button" class="btn ghost" data-del>Borrar</button>' : ''}
@@ -550,8 +527,6 @@ function openTx(existing, type, month, preset = {}) {
       if (tripSel) tx.trip = tripSel.value || undefined;
       const taxi = node.querySelector('[data-f="taxi"]');
       if (taxi) tx.taxi = taxi.checked || undefined;
-      const b = node.querySelector('[data-f="business"]');
-      if (b) tx.business = b.checked || undefined;
       const i = m.tx.findIndex((x) => x.id === tx.id);
       if (i >= 0) m.tx[i] = tx; else m.tx.push(tx);
       save();
@@ -735,7 +710,7 @@ function openGoal(existing) {
 function openContrib(goalId, withdraw, month, existing = null) {
   const m = money();
   const g = m.goals.find((x) => x.id === goalId);
-  const defDate = today().startsWith(month) ? today() : `${month}-01`;
+  const defDate = inFinMonth(today(), month) ? today() : periodStart(month);
   const { node, close } = sheet(`
     <h2>${withdraw ? 'Sacar de' : 'Aportar a'} ${esc(g?.name || 'la meta')}</h2>
     <div class="amount-field"><input type="text" inputmode="decimal" class="field" data-amount value="${existing ? Math.abs(existing.amount) : ''}" placeholder="0"><span>${symbol()}</span></div>
@@ -781,7 +756,7 @@ function openWeekly() {
     node.querySelectorAll('[data-wc]').forEach((i) => { const c = m.categories.find((x) => x.id === i.dataset.wc); c.weekly = i.checked || undefined; });
     const tm = Number(node.querySelector('[data-taxi]').value);
     m.taxiMax = tm > 0 ? tm : null;
-    m.since ||= today().slice(0, 7);
+    m.since ||= finMonthOf(today());
     save(); close(); rerender();
   });
 }
@@ -860,7 +835,7 @@ function openWish() {
 }
 
 function openReal(g) {
-  const month = today().slice(0, 7);
+  const month = finMonthOf(today());
   const { node, close } = sheet(`
     <h2>Saldo real de ${esc(g.name)}</h2>
     <p class="muted small">Mira cuánto hay hoy en la cuenta y apúntalo. Lo comparo con lo previsto.</p>
@@ -890,11 +865,4 @@ function subscriptionAlerts() {
   openCalendarFile(events, 'cobros.ics');
   const missing = m.fixed.length - withDay.length;
   if (missing) toast(`${missing} sin día de cobro: no tienen aviso`);
-}
-
-function exportBusiness(month) {
-  const m = money();
-  const rows = m.tx.filter((t) => t.business && t.date.startsWith(month)).sort((a, b) => a.date.localeCompare(b.date));
-  const csv = ['Fecha;Concepto;Tienda;Importe;Ticket', ...rows.map((t) => [t.date, (t.note || '').replace(/;/g, ','), (t.store || '').replace(/;/g, ','), String(t.type === 'gasto' ? t.amount : -t.amount).replace('.', ','), t.photo ? 'sí' : 'no'].join(';'))].join('\n');
-  shareFile(new Blob([csv], { type: 'text/csv' }), `${(m.businessName || 'negocio').replace(/\s+/g, '-').toLowerCase()}-${month}.csv`, `${m.businessName || 'Negocio'} ${month}`);
 }

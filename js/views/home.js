@@ -9,6 +9,7 @@ import { habitsHtml, bindHabits } from '../habits.js';
 import { upcoming, whenLabel } from './agenda.js';
 import { money, monthSummary, fmtMoney } from '../money.js';
 import { weekState } from '../budget.js';
+import { finMonthOf } from '../finmonth.js';
 
 const QUOTES = [
   'Las mañanas lentas también cuentan.',
@@ -81,7 +82,7 @@ export function renderHome(view) {
   const inbox = state.inbox || [];
   const soon = upcoming(14).slice(0, 3);
   const mon = money();
-  const ms = monthSummary(t.slice(0, 7));
+  const ms = monthSummary(finMonthOf(t));
   const showMoney = ms.tx.length > 0 || ms.budget > 0;
   const wk = weekState();
   const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -107,10 +108,10 @@ export function renderHome(view) {
     </a>
 
     <nav class="quick" aria-label="Accesos rápidos">
-      <a href="#/hoy?f=comidas">${icon('<path d="M4 12h16a8 8 0 0 1-16 0z M8 8c0-2 2-2 2-4 M13 8c0-2 2-2 2-4"/>')}Comida</a>
+      <a href="#/menu">${icon('<path d="M4 12h16a8 8 0 0 1-16 0z M8 8c0-2 2-2 2-4 M13 8c0-2 2-2 2-4"/>')}Menú</a>
       <a href="#/compra">${icon('<path d="M5 8h14l-1.5 12h-11z M9 8V6a3 3 0 0 1 6 0v2"/>')}Compra</a>
       <a href="#/patrones">${icon('<path d="M4 19h16 M7 16V11 M12 16V6 M17 16v-3"/>')}Patrones</a>
-      <a href="#/dinero">${icon('<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18 M16 15h2"/>')}Dinero</a>
+      <a href="#/ciclo">${icon('<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/>')}Ciclo</a>
       <a href="#/ano?y=${planYear}">${icon('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>')}Mi ${planYear}</a>
     </nav>
 

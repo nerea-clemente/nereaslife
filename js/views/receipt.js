@@ -26,10 +26,10 @@ export function rememberPrice(name, store, price, date = today()) {
   p.stores[store] = { price, date };
 }
 
-export function openReceipt(file, { business = false } = {}) {
+export function openReceipt(file) {
   const m = money();
   const preview = URL.createObjectURL(file);
-  const data = { store: '', date: today(), total: null, items: [], cat: null, business };
+  const data = { store: '', date: today(), total: null, items: [], cat: null };
   const { node, close } = sheet(`
     <h2>Ticket</h2>
     <div class="receipt-top">
@@ -63,7 +63,6 @@ export function openReceipt(file, { business = false } = {}) {
       </div>
       <div class="row-label">Categoría</div>
       <div class="chips" data-group="cat">${m.categories.map((c) => `<button type="button" class="chip ${c.id === data.cat ? 'on' : ''}" data-v="${esc(c.id)}">${esc(c.name)}</button>`).join('')}</div>
-      ${m.businessName ? `<label class="check toggle-line"><input type="checkbox" data-f="business" ${data.business ? 'checked' : ''}><span class="box"></span><span>Es de ${esc(m.businessName)}</span></label>` : ''}
       <div class="row-label">Productos <small>· para comparar precios entre súpers</small></div>
       <div class="receipt-items">${data.items.map((it, i) => `
         <div class="receipt-item">
@@ -82,7 +81,6 @@ export function openReceipt(file, { business = false } = {}) {
     if (typed) data.store = typed;
     data.total = parseAmount(f('total').value);
     data.date = f('date').value || today();
-    if (f('business')) data.business = f('business').checked;
     node.querySelectorAll('[data-in]').forEach((i) => { data.items[Number(i.dataset.in)].name = i.value.trim(); });
     node.querySelectorAll('[data-ip]').forEach((i) => { data.items[Number(i.dataset.ip)].price = parseAmount(i.value); });
   };
@@ -117,8 +115,8 @@ export function openReceipt(file, { business = false } = {}) {
     if (!(data.total > 0)) return toast('Escribe el total');
     await photoReady;
     const items = data.items.filter((it) => it.name && it.price > 0);
-    m.tx.push({ id: uid(), date: data.date, amount: data.total, type: 'gasto', cat: data.cat, note: data.store || 'Ticket', store: data.store || undefined, photo: photoId || undefined, business: data.business || undefined, items: items.length ? items : undefined, source: 'ticket' });
-    if (data.store && !data.business) for (const it of items) rememberPrice(it.name, data.store, it.price, data.date);
+    m.tx.push({ id: uid(), date: data.date, amount: data.total, type: 'gasto', cat: data.cat, note: data.store || 'Ticket', store: data.store || undefined, photo: photoId || undefined, items: items.length ? items : undefined, source: 'ticket' });
+    if (data.store) for (const it of items) rememberPrice(it.name, data.store, it.price, data.date);
     save();
     URL.revokeObjectURL(preview);
     close();
