@@ -37,7 +37,6 @@ export function renderSettings(view) {
       </div>
       <button type="button" class="btn small ghost" data-addsupp>+ Añadir</button>
       <div class="row-label reminders-label">Recordatorios</div>
-      <p class="muted small">Elige la hora de cada toma. El calendario del iPhone te avisará cada día a esa hora, aunque no abras la app.</p>
       ${MOMENTS.filter((m) => st.supplements.some((x) => x.moment === m.id)).map((m) => `
         <div class="inline-field"><label>${m.name}</label><input type="time" class="time" data-bind="suppTimes.${m.id}" value="${esc(st.suppTimes?.[m.id] || '')}"></div>`).join('')}
       <button type="button" class="btn small" data-suppcal>Añadir recordatorios al calendario</button>

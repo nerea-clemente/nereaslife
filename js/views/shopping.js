@@ -96,15 +96,15 @@ export function renderShopping(view, params) {
     ${pending.length ? `
       <section class="card shop-summary">
         <div><small>Total estimado</small><b>${withPrice ? fmtMoney(est, { alt: false }) : '—'}</b></div>
-        <p class="muted small">${withPrice ? `Con los precios que conoces (${withPrice} de ${pending.length} productos).` : 'Toca un producto para decir dónde lo compras y a qué precio.'} No me invento precios: salen de lo que apuntas o de tus tickets.</p>
+        <p class="muted small">${withPrice ? `Con precio: ${withPrice} de ${pending.length} productos.` : 'Toca un producto para poner súper y precio.'}</p>
         ${stores.length > 2 ? `<p class="small warn">Esta semana salen ${stores.length} súpers (${stores.map(esc).join(', ')}). Intenta dejarlo en dos.</p>` : ''}
       </section>` : ''}
 
     <section class="card">
       <div class="card-head"><h2>Lista de la semana</h2><span class="count">${total ? `${bought} de ${total}` : ''}</span></div>
       ${all.length || extra.length
-        ? `<p class="muted small">Sale sola del menú, sumando lo que se repite. Toca un producto para elegir súper y precio; ⌂ si ya lo tienes en casa.</p>${groups}`
-        : `<p class="muted small">Cuando haya menú para esta semana, aquí aparecerá la lista con sus ingredientes. <a class="link" href="#/menu?w=${monday}">Ir al menú</a></p>`}
+        ? `${groups}`
+        : `<p class="muted small">Aún no hay menú esta semana. <a class="link" href="#/menu?w=${monday}">Ir al menú</a></p>`}
       <form class="capture" data-addextra>
         <input type="text" placeholder="Añadir algo que no está en el menú" aria-label="Añadir a la lista" enterkeyhint="done">
         <button type="submit" aria-label="Añadir">+</button>
@@ -119,7 +119,6 @@ export function renderShopping(view, params) {
 
     <section class="card">
       <div class="card-head"><h2>Despensa</h2><span class="count">${Object.keys(pantry).length || ''}</span></div>
-      <p class="muted small">Lo que ya tienes en casa no sale en la lista. Quítalo cuando se acabe.</p>
       <div class="pantry">${Object.entries(pantry).sort((a, b) => a[1].localeCompare(b[1], 'es')).map(([k, n]) => `<span class="pantry-chip">${esc(n)}<button type="button" data-unpantry="${esc(k)}" aria-label="Se ha acabado">×</button></span>`).join('')}</div>
       <form class="capture" data-addpantry>
         <input type="text" placeholder="Añadir a la despensa (arroz, aceite…)" aria-label="Añadir a la despensa" enterkeyhint="done">
@@ -227,7 +226,7 @@ function openFinish(entries, storeOrder) {
   const superCat = m.categories.find((c) => c.id === 'super') ? 'super' : m.categories[0]?.id;
   const { node, close } = sheet(`
     <h2>Compra hecha</h2>
-    <p class="muted small">Pon lo que has pagado en cada súper y lo apunto en ${esc(m.categories.find((c) => c.id === superCat)?.name || 'el súper')}. Si tienes el ticket, mejor hazle una foto: así guardo también los precios.</p>
+    <p class="muted small">Lo que has pagado en cada súper. Con foto del ticket guardo también los precios.</p>
     ${used.map((st, i) => `
       <div class="inline-field"><label>${esc(st || 'Total')}</label><input type="text" inputmode="decimal" class="field num wide" data-paid="${i}" placeholder="${estFor(st) ? String(Math.round(estFor(st))) : '0'}"></div>`).join('')}
     <label class="btn ghost block">Foto del ticket<input type="file" accept="image/*" hidden data-receipt></label>
@@ -296,7 +295,7 @@ export function renderPrices(view) {
         <div class="cat-row">
           <div class="cat-top"><span>${esc(s.name)} <small>${s.n} ${s.n === 1 ? 'compra' : 'compras'} · media ${fmtMoney(s.total / s.n, { alt: false, dec: 0 })}</small></span><span>${fmtMoney(s.total, { alt: false })}</span></div>
           <div class="progress"><i style="width:${Math.round((s.total / max) * 100)}%"></i></div>
-        </div>`).join('') : '<p class="muted small">Cuando hagas fotos de tus tickets o cierres la lista de la compra, aquí verás cuánto gastas en cada súper.</p>'}
+        </div>`).join('') : '<p class="muted small">Aún no hay compras con tienda.</p>'}
     </section>
 
     <section class="card">
@@ -308,7 +307,7 @@ export function renderPrices(view) {
             <b>${esc(c.name)}</b>
             <div>${c.list.map(([s, v], i) => `<span class="${i === 0 ? 'cheap' : ''}">${esc(s)} ${fmtMoney(v.price, { alt: false, dec: 2 })}</span>`).join('')}</div>
           </div>`).join('')}`
-        : '<p class="muted small">Para comparar necesito el mismo producto en al menos dos súpers. Se va llenando con tus tickets y con los precios que apuntas en la lista. En los tickets cada súper llama a los productos a su manera, así que hará falta un par de meses para que salgan comparaciones.</p>'}
+        : '<p class="muted small">Hace falta el mismo producto en dos súpers. Se irá llenando con tus tickets.</p>'}
     </section>
 
     ${prods.length ? `

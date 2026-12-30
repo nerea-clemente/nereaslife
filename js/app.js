@@ -27,7 +27,7 @@ const routes = {
 };
 
 // Pantallas que cuelgan de una pestaña.
-const TAB_OF = { menu: 'inicio', ciclo: 'hoy', compra: 'inicio', precios: 'inicio', patrones: 'hoy', informe: 'inicio', ajustes: 'inicio', ano: 'inicio' };
+const TAB_OF = { menu: 'inicio', ciclo: 'hoy', compra: 'inicio', precios: 'inicio', patrones: 'hoy', informe: 'inicio', ano: 'inicio' };
 
 const main = document.getElementById('main');
 let lastRoute = null;

@@ -143,7 +143,6 @@ function visionTab(Y, year) {
 
     <section class="card">
       <h2>Tablero de visión</h2>
-      <p class="muted small">Fotos y frases de cómo quieres que se vea y se sienta ${year}: sitios, rutinas, momentos, estilo.</p>
       <div class="vision-grid">
         ${Y.vision.map((v, i) => v.type === 'quote'
           ? `<button type="button" class="vtile quote" data-vision="${i}"><span>${esc(v.text)}</span></button>`
@@ -158,7 +157,6 @@ function visionTab(Y, year) {
 
     <section class="card">
       <h2>Mirando atrás: ${year - 1}</h2>
-      <p class="muted small">Antes de planificar, repasa las fotos del año y apunta.</p>
       <label class="stack">Lo que he conseguido<textarea rows="2" data-bind="reflection.wins">${esc(Y.reflection.wins)}</textarea></label>
       <label class="stack">Lo que he aprendido<textarea rows="2" data-bind="reflection.lessons">${esc(Y.reflection.lessons)}</textarea></label>
       <label class="stack">Lo que dejo atrás<textarea rows="2" data-bind="reflection.leave">${esc(Y.reflection.leave)}</textarea></label>
@@ -168,7 +166,7 @@ function visionTab(Y, year) {
 
 function goalsTab(Y) {
   return `
-    <p class="muted small intro">Tres objetivos por área como mucho, y que sean concretos: no "ahorrar", sino "ahorrar 3.000 € para diciembre".</p>
+    <p class="muted small intro">Tres por área como mucho, y concretos.</p>
     ${Y.areas.map((a, ai) => `
       <section class="card area" data-area="${ai}">
         <div class="area-head">
@@ -179,7 +177,7 @@ function goalsTab(Y) {
         ${a.goals.map((g, gi) => goalRow(`areas.${ai}.goals.${gi}`, g, `data-delgoal="${ai}.${gi}"`, 'Objetivo concreto')).join('')}
         ${a.goals.length < 3
           ? `<button type="button" class="btn small ghost" data-addgoal="${ai}">+ Objetivo</button>`
-          : `<p class="muted small">Con tres basta: el foco gana.</p>`}
+          : ``}
       </section>`).join('')}
     <button type="button" class="btn ghost block" data-addarea>+ Añadir área</button>
   `;
@@ -211,7 +209,6 @@ function monthsTab(Y, year, month, link) {
 
     <section class="card steps">
       <h2>Pasos pequeños</h2>
-      <p class="muted small">Cosas pequeñas y realistas que te acercan a tus objetivos.</p>
       ${mo.steps.map((s, i) => goalRow(`months.${month}.steps.${i}`, s, `data-delstep="${i}"`, 'Un paso que puedas hacer este mes')).join('')}
       <div class="actions tight">
         <button type="button" class="btn small ghost" data-addstep>+ Paso</button>
@@ -221,7 +218,6 @@ function monthsTab(Y, year, month, link) {
 
     <section class="card">
       <h2>Revisión del mes</h2>
-      <p class="muted small">El primer domingo del mes, media hora con calma: revisa, ajusta y celebra.</p>
       <label class="stack">¿Cómo ha ido?<textarea rows="2" data-bind="months.${month}.review.check">${esc(mo.review.check)}</textarea></label>
       <label class="stack">¿Qué ajusto?<textarea rows="2" data-bind="months.${month}.review.adjust">${esc(mo.review.adjust)}</textarea></label>
       <label class="stack">¿Qué celebro?<textarea rows="2" data-bind="months.${month}.review.celebrate">${esc(mo.review.celebrate)}</textarea></label>

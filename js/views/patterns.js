@@ -156,7 +156,7 @@ export function renderPatterns(view, params) {
             <span class="rate">${pct(f.bad, f.days)}%</span>
           </div>`).join('')
         : '<p class="muted small">Ningún alimento destaca por ahora. Es buena señal, o que aún hay pocos datos.</p>'}
-        <p class="muted small food-note">Tu media es ${pct(a.badDays, a.rows.length)}% de días con molestias. Aquí salen los alimentos que comes a menudo y que coinciden con bastantes más molestias que tu media.</p>
+        <p class="muted small food-note">Tu media: ${pct(a.badDays, a.rows.length)}% de días con molestias.</p>
       </section>
 
       <section class="card">
@@ -172,7 +172,6 @@ export function renderPatterns(view, params) {
       ${a.factors.length ? `
       <section class="card">
         <h2>Otros factores</h2>
-        <p class="muted small">Porcentaje de días con molestias cuando pasa esto y cuando no.</p>
         ${a.factors.map((f) => `
           <div class="factor">
             <div class="factor-name">${f.name}</div>

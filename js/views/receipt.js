@@ -34,7 +34,7 @@ export function openReceipt(file) {
     <h2>Ticket</h2>
     <div class="receipt-top">
       <img class="receipt-thumb" src="${preview}" alt="Foto del ticket">
-      <div class="receipt-status" data-status><b>Leyendo el ticket…</b><small>Se lee en tu móvil, la foto no sale de aquí.</small><div class="progress"><i data-prog style="width:5%"></i></div></div>
+      <div class="receipt-status" data-status><b>Leyendo el ticket…</b><small></small><div class="progress"><i data-prog style="width:5%"></i></div></div>
     </div>
     <div data-form hidden></div>`);
 
@@ -69,7 +69,7 @@ export function openReceipt(file) {
           <input class="field" data-in="${i}" value="${esc(it.name)}">
           <input type="text" inputmode="decimal" class="field num" data-ip="${i}" value="${it.price}">
           <button type="button" class="icon-btn small" data-idel="${i}" aria-label="Quitar">×</button>
-        </div>`).join('') || '<p class="muted small">No he sacado productos. Puedes guardarlo solo con el total.</p>'}</div>
+        </div>`).join('') || '<p class="muted small">Sin productos. Se puede guardar solo con el total.</p>'}</div>
       ${data.items.length ? `<p class="muted small" data-sum></p>` : ''}
       <div class="actions" style="margin-top:12px"><button type="button" class="btn ghost" data-cancel>Cancelar</button><button type="button" class="btn" data-save>Guardar gasto</button></div>`;
     sum();
@@ -89,7 +89,7 @@ export function openReceipt(file) {
     const el = node.querySelector('[data-sum]');
     if (!el) return;
     const s = data.items.reduce((a, it) => a + (Number(it.price) || 0), 0);
-    el.textContent = `Suman ${fmtMoney(s, { alt: false })}${data.total && Math.abs(s - data.total) > 1 ? `; el total es ${fmtMoney(data.total, { alt: false })}. Puede faltar o sobrar alguna línea, no pasa nada.` : '.'}`;
+    el.textContent = `Suman ${fmtMoney(s, { alt: false })}${data.total && Math.abs(s - data.total) > 1 ? `; el total es ${fmtMoney(data.total, { alt: false })}. ` : '.'}`;
   };
 
   node.addEventListener('input', (e) => { if (e.target.closest('[data-ip],[data-f="total"]')) { readForm(); sum(); } });
@@ -128,7 +128,7 @@ export function openReceipt(file) {
     .then((text) => {
       const r = parseReceipt(text);
       Object.assign(data, { store: r.store || '', date: r.date && r.date <= today() ? r.date : today(), total: r.total, items: r.items });
-      node.querySelector('[data-status]').innerHTML = '<b>Revisa que esté bien</b><small>Corrige lo que haga falta antes de guardar.</small>';
+      node.querySelector('[data-status]').innerHTML = '<b>Revisa que esté bien</b>';
       renderForm();
     })
     .catch((err) => {

@@ -4,7 +4,6 @@ import { infoFor, FLOWS, SYMPTOMS } from '../cycle.js';
 import { esc, chips, scale, bind, autoGrow, toast, sheet } from '../ui.js';
 import { putPhoto, deletePhoto, photoURL, compress } from '../photos.js';
 import { waterHtml, bindWater } from '../water.js';
-import { habitsHtml, bindHabits } from '../habits.js';
 
 export const FEELS = [
   { value: 'bien', label: 'Bien' },
@@ -162,11 +161,6 @@ export function renderToday(view, params) {
         <a class="btn small ghost" href="shortcuts://run-shortcut?name=${encodeURIComponent('Pasos Nereas')}">Abrir atajo de Salud</a>
         <button type="button" class="btn small ghost" data-pastesteps>Pegar pasos</button>
       </div>
-    </section>
-
-    <section class="card">
-      <h2>Hábitos</h2>
-      ${habitsHtml(date)}
     </section>
 
     <section class="card">
@@ -352,7 +346,6 @@ export function renderToday(view, params) {
   }
 
   bindWater(view);
-  bindHabits(view);
   renderDepos();
   MEAL_SLOTS.forEach((s) => renderPhotos(s.id));
   updateCount();

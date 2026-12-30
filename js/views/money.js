@@ -54,7 +54,7 @@ export function renderMoney(view, params) {
   let body = '';
   if (tab === 'semana') {
     if (!wk) {
-      body = `<section class="card"><h2>Tope semanal</h2><p class="muted small">Pon cuánto quieres gastar a la semana en el día a día y te digo cada día cuánto te queda.</p><button type="button" class="btn small" data-weekly>Poner tope semanal</button></section>`;
+      body = `<section class="card"><h2>Tope semanal</h2><p class="muted small">Pon cuánto quieres gastar a la semana.</p><button type="button" class="btn small" data-weekly>Poner tope semanal</button></section>`;
     } else {
       const wtx = m.tx.filter((t) => t.type === 'gasto' && t.date >= wk.start && t.date <= wk.end && m.categories.find((c) => c.id === t.cat)?.weekly)
         .sort((a, b) => b.date.localeCompare(a.date));
@@ -88,7 +88,6 @@ export function renderMoney(view, params) {
               <span>${dm(b.start)} – ${dm(b.end)}</span>
               <span class="${b.left < 0 ? 'neg' : ''}">${b.start > today() ? fm(b.budget) : `${b.left < 0 ? '−' : ''}${fm(Math.abs(b.left))} ${b.left < 0 ? 'pasado' : 'quedan'}`}</span>
             </div>`).join('')}
-          <p class="muted small">Lo que te sobra o te pasas se arrastra a la semana siguiente. Con el cobro, todo vuelve a empezar.</p>
           <button type="button" class="link" data-weekly>Cambiar el tope semanal ›</button>
         </section>`;
     }
@@ -121,7 +120,7 @@ export function renderMoney(view, params) {
           <div><b>${fm(s.spent)}</b><small>gastado</small></div>
           <div><b>${fm(s.saved)}</b><small>ahorrado</small></div>
         </div>
-        ${income ? `<p class="muted small">Ahorras el ${Math.round((s.saved / income) * 100)}% de tus ingresos este mes.</p>` : '<p class="muted small">Apunta tu sueldo como ingreso, o pon tus ingresos previstos en el presupuesto.</p>'}
+        ${income ? `<p class="muted small">Ahorras el ${Math.round((s.saved / income) * 100)}% de tus ingresos este mes.</p>` : '<p class="muted small">Pon tus ingresos previstos en el presupuesto.</p>'}
         ${pendingFixed ? `<button type="button" class="btn small block" data-addfixed>Apuntar los gastos fijos de este mes (${m.fixed.length})</button>` : ''}
       </section>
 
@@ -147,7 +146,6 @@ export function renderMoney(view, params) {
               <span class="tr-main"><b>${esc(t.from)} → ${esc(t.to)}</b><small>${esc(t.purpose || '')}${t.purpose ? ' · ' : ''}${t.date ? 'una vez' : 'automática'}, ${dm(t.when)}</small></span>
               <span class="tr-amount">${fm(Number(t.amount))}</span>
             </label>`).join('')}
-          <p class="muted small">Pasar dinero entre tus cuentas no cuenta como gasto.</p>
         </section>` : `<button type="button" class="link-row link" data-transfers>Transferencias entre tus cuentas ›</button>`}
 
       <section class="card">
@@ -156,7 +154,7 @@ export function renderMoney(view, params) {
           <div class="budget-total">
             <div class="progress ${s.spent > s.budget ? 'over' : ''}"><i style="width:${Math.min(100, Math.round((s.spent / s.budget) * 100))}%"></i></div>
             <p class="muted small">${fm(s.spent)} de ${fm(s.budget)}${s.spent > s.budget ? ` · te has pasado ${fm(s.spent - s.budget)}` : ` · quedan ${fm(s.budget - s.spent)}`}</p>
-          </div>` : '<p class="muted small">Pon un límite a cada categoría para ver cómo vas durante el mes.</p>'}
+          </div>` : '<p class="muted small">Pon un límite a cada categoría.</p>'}
         ${groups.map((g) => `
           <div class="row-label">${g.title}${g.note ? ` <small>· ${g.note}</small>` : ''}</div>
           ${g.cats.filter((c) => c.budget || c.spent).sort((a, b) => b.spent - a.spent).map((c) => {
@@ -176,12 +174,10 @@ export function renderMoney(view, params) {
       ${showReview ? `
         <section class="card">
           <h2>Resumen de ${MONTHS[Number(month.slice(5)) - 1]}</h2>
-          <p class="muted small">Cinco minutos: qué fue bien, dónde te pasaste y un solo cambio para el mes que viene.</p>
           <label class="stack">Qué fue bien<textarea class="field" rows="2" data-rev="good" placeholder="Cociné casi todos los días…">${esc(rev.good || '')}</textarea></label>
           <div class="row-label">Dónde te pasaste</div>
           <p class="small">${over.length ? over.map((c) => `${esc(c.name)} (+${fm(c.spent - Number(c.budget) - rolloverCarry(c, month))})`).join(', ') : 'En ninguna categoría.'}</p>
           <label class="stack">Un cambio para el mes que viene<input class="field" data-rev="change" value="${esc(rev.change || '')}" placeholder="Llevar comida al trabajo los martes"></label>
-          <p class="muted small">Ese cambio te aparecerá en la pestaña Semana todo el mes siguiente.</p>
         </section>` : ''}
 
       <section class="card">
@@ -189,7 +185,7 @@ export function renderMoney(view, params) {
         ${m.fixed.length ? m.fixed.map((f) => `<div class="tx"><span class="tx-main"><b>${esc(f.name)}</b><small>${esc(catName(f.cat))}${f.day ? ` · se cobra el día ${f.day}` : ''}</small></span><span class="tx-amount">${fm(Number(f.amount) || 0)}</span></div>`).join('')
           + `<p class="muted small fixed-total">Total al mes: ${fmtMoney(m.fixed.reduce((a, f) => a + (Number(f.amount) || 0), 0))}</p>
              <button type="button" class="btn small ghost" data-subalerts>Avisarme 3 días antes de cada cobro</button>`
-          : '<p class="muted small">Alquiler, gimnasio, suscripciones… Apúntalos una vez y cada mes los añades con un toque.</p>'}
+          : '<p class="muted small">Alquiler, gimnasio, suscripciones…</p>'}
       </section>`;
   }
 
@@ -223,7 +219,7 @@ export function renderMoney(view, params) {
         return `
         <section class="card goal-card">
           <div class="card-head"><h2>${esc(g.name)}</h2><button type="button" class="link" data-editgoal="${esc(g.id)}">Editar</button></div>
-          ${g.locked ? '<p class="muted small">No es dinero disponible: no cuenta en lo que te queda.</p>' : ''}
+          ${g.locked ? '' : ''}
           <div class="money-hero small"><b>${fmtMoney(shown)}</b>${g.target ? `<small>de ${fm(Number(g.target))}</small>` : g.keep ? `<small>mantener ${fm(g.keep)}</small>` : ''}</div>
           ${g.target ? `<div class="progress"><i style="width:${pct}%"></i></div>` : ''}
           ${planned != null ? `<p class="small goal-compare">Previsto este mes: <b>${fm(planned)}</b>${real ? ` · real (${dm(real.month + '-01').split(' ')[1]}): <b>${fm(real.value)}</b> <span class="${real.value < planned ? 'neg' : 'pos'}">${real.value >= planned ? '+' : '−'}${fm(Math.abs(real.value - planned))}</span>` : ''}</p>` : ''}
@@ -247,18 +243,17 @@ export function renderMoney(view, params) {
             <div class="cat-top"><span>${esc(t.name)}${t.when ? ` <small>${esc(t.when)}</small>` : ''}</span><span class="${pct > 100 ? 'neg' : ''}">${fm(spent)} <small>/ ${fm(Number(t.budget) || 0)}</small></span></div>
             <div class="progress ${pct > 100 ? 'over' : ''}"><i style="width:${Math.min(100, pct)}%"></i></div>
           </button>`;
-        }).join('') + '<p class="muted small">Al apuntar un gasto, elige el viaje y se descuenta de su presupuesto.</p>' : '<p class="muted small">Ponle presupuesto propio a cada viaje.</p>'}
+        }).join('') : '<p class="muted small">Ponle presupuesto propio a cada viaje.</p>'}
       </section>
 
       <section class="card">
         <div class="card-head"><h2>Lista de deseos</h2><button type="button" class="link" data-newwish>+ Añadir</button></div>
-        <p class="muted small">Antes de comprar un capricho, apúntalo aquí y espera 48 horas.</p>
         ${m.wishes.filter((w) => !w.closed).map((w) => {
           const ready = wishReadyAt(w);
           const ok = Date.now() >= ready.getTime();
           const hours = Math.ceil((ready.getTime() - Date.now()) / 3600e3);
           return `<div class="wish">
-            <div class="tx-main"><b>${esc(w.name)}</b><small>${w.price ? fm(w.price) + ' · ' : ''}${ok ? 'Ya puedes decidir' : `Espera ${hours} h más`}${/domin/i.test(w.name) ? ' · Los dominios, solo si un cliente o proyecto lo paga' : ''}</small></div>
+            <div class="tx-main"><b>${esc(w.name)}</b><small>${w.price ? fm(w.price) + ' · ' : ''}${ok ? 'Ya puedes decidir' : `Espera ${hours} h más`}${/domin/i.test(w.name) ? ' · Solo si un cliente o proyecto lo paga' : ''}</small></div>
             <div class="actions tight">${ok ? `<button type="button" class="btn small" data-wishbuy="${esc(w.id)}">Lo compro</button>` : ''}<button type="button" class="btn small ghost" data-wishdrop="${esc(w.id)}">Ya no lo quiero</button></div>
           </div>`;
         }).join('')}
@@ -406,7 +401,7 @@ function openImport(rows) {
 
   const { node, close } = sheet(`
     <h2>Revisa el extracto</h2>
-    <p class="muted small">${items.length} movimientos${months.length ? `, de ${monthName(months[0])}${months.length > 1 ? ` a ${monthName(months[months.length - 1])}` : ''}` : ''}. Los traspasos entre tus cuentas y las devoluciones salen sin marcar. Quita lo que no quieras y corrige la categoría si hace falta: la recordaré para la próxima vez.</p>
+    <p class="muted small">${items.length} movimientos${months.length ? `, de ${monthName(months[0])}${months.length > 1 ? ` a ${monthName(months[months.length - 1])}` : ''}` : ''}. Los traspasos y las devoluciones salen sin marcar. Si corriges una categoría, la recuerdo.</p>
     <p class="import-totals" data-totals></p>
     <div class="import-list">
       ${items.map((x) => `
@@ -601,7 +596,6 @@ function openFixed() {
   const m = money();
   const { node, close } = sheet(`
     <h2>Gastos fijos</h2>
-    <p class="muted small">Lo que pagas todos los meses. Cada mes te aparecerá un botón para apuntarlos de golpe.</p>
     ${m.fixed.map((f, i) => `
       <div class="fixed-row">
         <input class="field" data-fname="${i}" value="${esc(f.name)}" placeholder="Alquiler, Spotify…">
@@ -655,7 +649,7 @@ function openCurrency() {
     <div class="row-label">Ver también el equivalente en</div>
     ${chipsHtml('alt', [{ value: '', label: 'Nada' }, ...opts], sel.alt)}
     <div class="inline-field"><label>1 de tu moneda equivale a</label><input type="text" inputmode="decimal" class="field num wide" data-rate value="${m.altRate ?? ''}" placeholder="0,92"></div>
-    <p class="muted small">Pon el cambio a mano (por ejemplo, 1 dólar son unos 0,92 €). No se actualiza solo.</p>
+    <p class="muted small">El cambio no se actualiza solo.</p>
     <div class="actions" style="margin-top:16px"><button type="button" class="btn" data-save>Guardar</button></div>`);
   wireChips(node, sel);
   node.addEventListener('click', (e) => {
@@ -743,7 +737,6 @@ function openWeekly() {
   const m = money();
   const { node, close } = sheet(`
     <h2>Tope semanal</h2>
-    <p class="muted small">Lo que quieres gastar a la semana en las categorías del día a día. Las semanas empiezan el día que cobras (el último día laborable del mes) y lo que sobra o falta pasa a la siguiente.</p>
     <div class="amount-field"><input type="text" inputmode="decimal" class="field" data-amount value="${m.weekly ?? ''}" placeholder="800"><span>${symbol()}</span></div>
     <div class="row-label">Qué categorías cuentan</div>
     ${m.categories.map((c) => `<label class="check toggle-line"><input type="checkbox" data-wc="${esc(c.id)}" ${c.weekly ? 'checked' : ''}><span class="box"></span><span>${esc(c.name)}</span></label>`).join('')}
@@ -766,7 +759,6 @@ function openTransfers() {
   const gOpts = (sel) => `<option value="">—</option>${m.goals.map((g) => `<option value="${esc(g.id)}" ${g.id === sel ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}`;
   const { node, close } = sheet(`
     <h2>Transferencias</h2>
-    <p class="muted small">Automáticas (cada mes, el último día laborable) o de una sola vez. Si van a una meta o bote, al marcarlas como hechas se suman a ese ahorro.</p>
     ${m.transfers.map((t, i) => `
       <div class="transfer-edit">
         <div class="range"><label>De<input class="field" data-t="from" data-i="${i}" value="${esc(t.from || '')}"></label><label>A<input class="field" data-t="to" data-i="${i}" value="${esc(t.to || '')}"></label></div>
@@ -822,7 +814,6 @@ function openWish() {
     <h2>Lista de deseos</h2>
     <label class="stack">Qué quieres comprar<input class="field" data-f="name" placeholder="Unas botas, un dominio…"></label>
     <label class="stack">Precio (${symbol()}) <small>(opcional)</small><input type="text" inputmode="decimal" class="field" data-f="price"></label>
-    <p class="muted small">Dentro de 48 horas te dejo decidir si lo compras.</p>
     <div class="actions"><button type="button" class="btn" data-save>Guardar</button></div>`);
   setTimeout(() => node.querySelector('[data-f="name"]').focus(), 250);
   node.addEventListener('click', (e) => {
@@ -838,7 +829,6 @@ function openReal(g) {
   const month = finMonthOf(today());
   const { node, close } = sheet(`
     <h2>Saldo real de ${esc(g.name)}</h2>
-    <p class="muted small">Mira cuánto hay hoy en la cuenta y apúntalo. Lo comparo con lo previsto.</p>
     <div class="amount-field"><input type="text" inputmode="decimal" class="field" data-amount value="${g.real?.[month] ?? ''}" placeholder="0"><span>${symbol()}</span></div>
     <div class="actions"><button type="button" class="btn" data-save>Guardar</button></div>`);
   node.addEventListener('click', (e) => {

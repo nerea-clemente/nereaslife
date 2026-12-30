@@ -4,7 +4,6 @@ import { infoFor } from '../cycle.js';
 import { peekYear, getYear, getMonth, goalStats, defaultPlanYear, isFirstSunday, MONTHS_CAP } from '../plan.js';
 import { plannedMeals } from './today.js';
 import { esc, bind, rerender } from '../ui.js';
-import { waterHtml, bindWater } from '../water.js';
 import { habitsHtml, bindHabits } from '../habits.js';
 import { upcoming, whenLabel } from './agenda.js';
 import { money, monthSummary, fmtMoney } from '../money.js';
@@ -91,7 +90,6 @@ export function renderHome(view) {
     <section class="banner">
       <div class="banner-top">
         <p>${longDate(t)}</p>
-        <a class="banner-btn" href="#/ajustes" aria-label="Ajustes">${icon('<path d="M4 7h10 M18 7h2 M4 17h4 M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>')}</a>
       </div>
       <h1>${greeting()}, ${esc(st.name || 'Nerea')}</h1>
       <p class="banner-quote">${esc(quote)}</p>
@@ -120,11 +118,6 @@ export function renderHome(view) {
       <div class="card-head"><h2>Próximo</h2><span class="link">Agenda ›</span></div>
       ${soon.map((e) => `<div class="soon"><span>${whenLabel(e.on)}</span><p>${e.time ? `${e.time} · ` : ''}${esc(e.title)}</p></div>`).join('')}
     </a>` : ''}
-
-    <section class="card">
-      <div class="card-head"><h2>Agua</h2></div>
-      ${waterHtml(t)}
-    </section>
 
     <section class="card">
       <form class="capture" data-capture>
@@ -201,7 +194,6 @@ export function renderHome(view) {
     <nav class="more-links">
       <a href="#/informe">Informe para tu coach <span>›</span></a>
       <a href="#/ano?y=${planYear}">Mi ${planYear} <span>›</span></a>
-      <a href="#/ajustes">Ajustes y copia de seguridad <span>›</span></a>
     </nav>
   `;
 
@@ -223,7 +215,6 @@ export function renderHome(view) {
     rerender();
   });
 
-  bindWater(view);
   bindHabits(view);
 
   if (thisYear) {

@@ -46,7 +46,6 @@ export function renderReport(view, params) {
         <span>Incluir las fotos de las comidas</span>
       </label>
       <button type="button" class="btn block big" data-pdf>Crear PDF y compartir</button>
-      <p class="muted small center">Se abre el menú de compartir del iPhone: elige WhatsApp, Mail o Guardar en Archivos.</p>
     `;
   };
 

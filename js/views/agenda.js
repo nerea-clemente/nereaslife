@@ -153,7 +153,6 @@ export function openEvent(existing, date) {
       <button type="button" class="btn" data-save>Guardar</button>
     </div>
     <button type="button" class="btn ghost block" data-cal>Guardar y añadir al calendario del iPhone</button>
-    <p class="muted small sheet-note">El calendario del iPhone es el que te avisa, aunque no abras la app.</p>
   `);
 
   node.addEventListener('click', (e) => {
