@@ -159,7 +159,7 @@ export function renderForMe(view) {
 
   view.innerHTML = `
     <header class="top">
-      <a class="icon-btn" href="#/" aria-label="Volver">‹</a>
+      <a class="icon-btn" href="#/mas" aria-label="Volver">‹</a>
       <div class="top-title"><h1>Para mí</h1></div>
       <span style="width:38px"></span>
     </header>

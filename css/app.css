@@ -532,8 +532,8 @@ textarea.paste { margin: 12px 0; font-size: 15px; min-height: 170px; overflow: a
 .card, .summary, .cycle-summary {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 20px;
+  border-radius: 24px;
+  padding: 18px;
   margin-bottom: 12px;
 }
 .cycle-summary { padding: 20px; }
@@ -542,7 +542,7 @@ textarea.paste { margin: 12px 0; font-size: 15px; min-height: 170px; overflow: a
 .month-chips { margin-bottom: 8px; }
 .banner { margin-bottom: 16px; }
 .quick { border-top: 0; padding: 8px 0 20px; }
-.reminder { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 20px; margin-bottom: 12px; }
+.reminder { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 14px 20px; margin-bottom: 12px; }
 .reminder b { color: var(--ink); }
 .more-links { border-top: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0 20px; }
 .more-links a:last-child { border-bottom: 0; }
@@ -1148,3 +1148,56 @@ body:has(.slow) .tabbar { background: color-mix(in srgb, var(--lavender-soft) 92
 .ch-gallery img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 12px; background: var(--sunk); display: block; }
 .ch-gallery small { font-size: 12px; }
 .ch-gallery-add { aspect-ratio: 3 / 4; border: 2px dashed var(--line); border-radius: 12px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px; font-size: 13px; font-weight: 500; cursor: pointer; }
+
+/* Fase 4: cada pantalla con su color (v36) */
+.view .top {
+  --area: var(--sunk);
+  background: var(--area); color: var(--on-tile);
+  margin: calc(-8px - env(safe-area-inset-top)) -20px 16px;
+  padding: calc(env(safe-area-inset-top) + 18px) 20px 22px;
+  border-radius: 0 0 28px 28px;
+  align-items: flex-end;
+}
+.view .top h1 { color: var(--on-tile); font-size: 36px; }
+.view .top .top-title p { color: color-mix(in srgb, var(--on-tile) 72%, transparent); }
+.view .top .icon-btn { width: 44px; height: 44px; border: 0; background: color-mix(in srgb, var(--surface) 60%, transparent); color: var(--on-tile); }
+.view .top .btn { background: var(--navy); border-color: var(--navy); color: #F8F3E9; }
+.view .top-title::before { display: block; font-family: var(--hand); font-size: 21px; line-height: 1.1; font-weight: 500; color: var(--on-tile); }
+
+.view-hoy .top { --area: var(--lavender); }
+.view-hoy .top-title::before { content: "Dear diary"; }
+.view-ciclo .top, .view-patrones .top { --area: var(--lavender); }
+.view-ciclo .top-title::before { content: "Feeling good"; }
+.view-patrones .top-title::before { content: "Little patterns"; }
+.view-agenda .top { --area: var(--butter-soft); }
+.view-agenda .top-title::before { content: "Plans and dates"; }
+.view-parami .top { --area: var(--pink); }
+.view-parami .top-title::before { content: "Just for joy"; }
+.view-ano .top { --area: var(--butter); }
+.view-ano .top-title::before { content: "My year"; }
+.view-menu .top, .view-compra .top, .view-precios .top { --area: var(--matcha); }
+.view-menu .top-title::before { content: "Nourish"; }
+.view-compra .top-title::before, .view-precios .top-title::before { content: "Groceries"; }
+.view-informe .top { --area: var(--matcha-soft); }
+.view-informe .top-title::before { content: "For my coach"; }
+.view-ajustes .top-title::before { content: "Little settings"; }
+
+/* Dinero: navy, el único color oscuro */
+.view-dinero .top { --area: var(--navy); color: #F8F3E9; }
+.view-dinero .top h1, .view-dinero .top-title::before { color: #F8F3E9; }
+.view-dinero .top .top-title p { color: rgb(248 243 233 / 0.78); }
+.view-dinero .top .icon-btn { background: rgb(248 243 233 / 0.14); color: #F8F3E9; }
+.view-dinero .top-title::before { content: "Money matters"; color: var(--butter); }
+@media (prefers-color-scheme: dark) { .view-dinero .top { --area: var(--surface); } }
+.view-dinero .week-hero { background: var(--butter-soft); border-color: transparent; color: var(--on-tile); }
+.view-dinero .week-hero small { color: color-mix(in srgb, var(--on-tile) 72%, transparent); }
+
+/* Pestañas en forma de píldora en todas las pantallas */
+.segmented { background: var(--sunk); border: 0; border-radius: 999px; padding: 4px; gap: 4px; }
+.segmented a, .segmented button { border-radius: 999px; padding: 9px 6px; min-height: 40px; display: flex; align-items: center; justify-content: center; }
+.segmented a.on, .segmented button.on { background: var(--navy); color: #F8F3E9; }
+.segmented a.on::after, .segmented button.on::after { display: none; }
+.segmented button.on small { color: rgb(248 243 233 / 0.8); }
+@media (prefers-color-scheme: dark) { .segmented a.on, .segmented button.on { background: var(--ink); color: var(--bg); } }
+.area .segmented { background: color-mix(in srgb, var(--surface) 55%, transparent); }
+.area .segmented button.on { color: #F8F3E9; }
