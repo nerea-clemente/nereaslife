@@ -65,14 +65,14 @@ export function renderSettings(view) {
     </section>
 
     <section class="card">
-      <h2>Pasos y entrenos desde Salud</h2>
-      <p class="small">Una web no puede leer Salud directamente, pero un atajo del iPhone sí. Se prepara una vez, en la app Atajos, con un atajo llamado <b>Salud Nereas</b>:</p>
+      <h2>Pasos, entrenos y sueño desde Salud</h2>
+      <p class="small">Una web no puede leer Salud directamente, pero un atajo del iPhone sí. Se prepara una vez en la app Atajos (Shortcuts), con un atajo llamado <b>Salud Nereas</b>. Acciones, con su nombre en inglés:</p>
       <ol class="steps-list small">
-        <li><b>Buscar muestras de salud</b>: tipo Pasos, fecha de inicio "es hoy", agrupar por Día.</li>
-        <li><b>Calcular estadísticas</b>: Suma. Luego <b>Redondear número</b>.</li>
-        <li><b>Buscar entrenamientos</b>: fecha de inicio "es hoy". Luego <b>Contar</b> elementos.</li>
-        <li><b>Texto</b>, con tres líneas: pasos y el número redondeado; entrenos y el recuento; tipo y el tipo de los entrenamientos.</li>
-        <li><b>Copiar al portapapeles</b> el texto.</li>
+        <li><b>Find Health Samples</b>: Type Steps, Start Date is Today, Group By Day. Luego <b>Calculate Statistics</b> (Sum) y <b>Round Number</b>.</li>
+        <li><b>Find Workouts</b>: Start Date is Today. Luego <b>Count</b>.</li>
+        <li><b>Find Health Samples</b>: Type Sleep Analysis, Start Date is in the last 1 day, Value is not In Bed, Value is not Awake. Luego <b>Get Details of Health Sample</b> (Duration) y <b>Calculate Statistics</b> (Sum).</li>
+        <li><b>Text</b>, con cuatro líneas: pasos y el número; entrenos y el recuento; tipo y el tipo de los entrenos; sueño y la suma del sueño.</li>
+        <li><b>Copy to Clipboard</b> el texto.</li>
       </ol>
       <p class="small">Después, en Inicio (toca los pasos) o en el Diario: <b>Traer de Salud</b>, vuelve a la app y <b>Pegar de Salud</b>.</p>
     </section>
