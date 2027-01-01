@@ -4,11 +4,20 @@
 // Las fotos de progreso del reto NO pasan por aquí: tienen su propio prefijo y nunca se listan.
 
 import { state, save, uid } from './store.js';
-import { putPhoto, deletePhoto, photoURL, compress } from './photos.js';
+import { putPhoto, getPhoto, deletePhoto, photoURL, compress } from './photos.js';
 import { today, nowTime } from './dates.js';
 
-const FULL = (id) => `mem-${id}`;
-const THUMB = (id) => `mem-${id}-t`;
+export const FULL = (id) => `mem-${id}`;
+export const THUMB = (id) => `mem-${id}-t`;
+export const isThumbKey = (k) => /^mem-.+-t$/.test(k);
+
+export const DEFAULT_CATS = ['Café y comida', 'Amigos', 'Viajes', 'Casa', 'Naturaleza', 'Autocuidado', 'Cine y libros', 'Planes'];
+export const MOODS = ['Feliz', 'Tranquila', 'Agradecida', 'Emocionada', 'Cansada', 'Nostálgica'];
+
+export function memoryCats() {
+  state.memoryCats ||= [...DEFAULT_CATS];
+  return state.memoryCats;
+}
 
 export function memories() {
   state.memories ||= [];
@@ -39,7 +48,7 @@ export async function addMemory(file, { fromCamera = false } = {}) {
   await putPhoto(FULL(id), full);
   await putPhoto(THUMB(id), thumb);
   const when = fromCamera ? { date: today(), time: nowTime() } : fileDate(file);
-  const m = { id, ...when, title: '', note: '', place: '', fav: false };
+  const m = { id, ...when, title: '', note: '', place: '', mood: null, cats: [], fav: false };
   memories().push(m);
   save();
   return m;
@@ -52,7 +61,17 @@ export async function removeMemory(id) {
   await deletePhoto(THUMB(id)).catch(() => {});
 }
 
-export const thumbURL = (id) => photoURL(THUMB(id));
+// La miniatura no va en la copia de seguridad: si falta, se rehace desde la foto grande.
+export async function thumbURL(id) {
+  const url = await photoURL(THUMB(id));
+  if (url) return url;
+  const full = await getPhoto(FULL(id));
+  if (!full) return null;
+  try {
+    await putPhoto(THUMB(id), await compress(full, 480, 0.78));
+    return photoURL(THUMB(id));
+  } catch { return photoURL(FULL(id)); }
+}
 export const fullURL = (id) => photoURL(FULL(id));
 
 // Rellena las <img data-mem-thumb="id"> de un bloque cuando ya está en pantalla.

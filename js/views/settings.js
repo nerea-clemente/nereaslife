@@ -6,6 +6,7 @@ import { getYear } from '../plan.js';
 import { today, diffDays, iso } from '../dates.js';
 import { esc, bind, toast, shareFile, rerender } from '../ui.js';
 import { allPhotos, putPhoto, blobToDataURL } from '../photos.js';
+import { isThumbKey } from '../memories.js';
 import { vevent, openCalendarFile } from '../ics.js';
 import { money } from '../money.js';
 
@@ -90,7 +91,12 @@ export function renderSettings(view) {
       <label class="check">
         <input type="checkbox" id="backupphotos" checked>
         <span class="box"></span>
-        <span>Incluir las fotos <small>(la copia ocupa más)</small></span>
+        <span>Incluir recuerdos y fotos de comidas <small>(la copia ocupa más)</small></span>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="backupreto">
+        <span class="box"></span>
+        <span>Incluir también las fotos de progreso del reto</span>
       </label>
       <div class="actions">
         <button type="button" class="btn" data-backup>Hacer copia</button>
@@ -159,10 +165,18 @@ export function renderSettings(view) {
     }
     if (e.target.closest('[data-backup]')) {
       let json = exportBackup();
-      if (view.querySelector('#backupphotos').checked) {
+      const withPhotos = view.querySelector('#backupphotos').checked;
+      const withReto = view.querySelector('#backupreto').checked;
+      if (withPhotos || withReto) {
+        toast('Preparando la copia…');
         const data = JSON.parse(json);
         data.photos = {};
-        for (const p of await allPhotos()) data.photos[p.id] = await blobToDataURL(p.blob);
+        for (const p of await allPhotos()) {
+          if (isThumbKey(p.id)) continue; // las miniaturas se rehacen al restaurar
+          const reto = String(p.id).startsWith('reto-');
+          if (reto ? !withReto : !withPhotos) continue;
+          data.photos[p.id] = await blobToDataURL(p.blob);
+        }
         json = JSON.stringify(data);
       }
       const blob = new Blob([json], { type: 'application/json' });
