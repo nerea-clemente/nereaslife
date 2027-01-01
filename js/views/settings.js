@@ -65,16 +65,16 @@ export function renderSettings(view) {
     </section>
 
     <section class="card">
-      <h2>Pasos desde Salud</h2>
-      <p class="small">Una web no puede leer Salud directamente, pero un atajo del iPhone sí. Se prepara una vez:</p>
+      <h2>Pasos y entrenos desde Salud</h2>
+      <p class="small">Una web no puede leer Salud directamente, pero un atajo del iPhone sí. Se prepara una vez, en la app Atajos, con un atajo llamado <b>Salud Nereas</b>:</p>
       <ol class="steps-list small">
-        <li>Abre la app Atajos y crea un atajo nuevo llamado <b>Pasos Nereas</b>.</li>
-        <li>Añade la acción <b>Buscar muestras de salud</b>: tipo Pasos, fecha de inicio "es hoy" y, abajo, <b>Agrupar por: Día</b> (así no cuenta dos veces si llevas reloj).</li>
-        <li>Añade <b>Calcular estadísticas</b> con Suma.</li>
-        <li>Añade <b>Redondear número</b>.</li>
-        <li>Añade <b>Copiar en el portapapeles</b>.</li>
+        <li><b>Buscar muestras de salud</b>: tipo Pasos, fecha de inicio "es hoy", agrupar por Día.</li>
+        <li><b>Calcular estadísticas</b>: Suma. Luego <b>Redondear número</b>.</li>
+        <li><b>Buscar entrenamientos</b>: fecha de inicio "es hoy". Luego <b>Contar</b> elementos.</li>
+        <li><b>Texto</b>, con tres líneas: pasos y el número redondeado; entrenos y el recuento; tipo y el tipo de los entrenamientos.</li>
+        <li><b>Copiar al portapapeles</b> el texto.</li>
       </ol>
-      <p class="small">Después, en Inicio (toca los pasos) o en el Diario: toca <b>Traer de Salud</b>, vuelve a la app y toca <b>Pegar pasos</b>.</p>
+      <p class="small">Después, en Inicio (toca los pasos) o en el Diario: <b>Traer de Salud</b>, vuelve a la app y <b>Pegar de Salud</b>.</p>
     </section>
 
     <section class="card">

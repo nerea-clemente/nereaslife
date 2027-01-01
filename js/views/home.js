@@ -3,7 +3,8 @@ import { today, longDate, addDays, mondayOf, WEEKDAYS_SHORT, weekdayIndex } from
 import { infoFor } from '../cycle.js';
 import { peekYear, getYear, getMonth, goalStats, defaultPlanYear, isFirstSunday, MONTHS_CAP } from '../plan.js';
 import { plannedMeals } from './today.js';
-import { esc, bind, rerender, sheet, toast } from '../ui.js';
+import { esc, bind, rerender, sheet } from '../ui.js';
+import { pasteHealth, shortcutURL } from '../health.js';
 import { habitsHtml, bindHabits } from '../habits.js';
 import { routineHtml, bindRoutine, hasRoutine, isSlowDay, slowListHtml, setSlowDay } from '../routine.js';
 import { forMeCardHtml, bindForMe, hasForMe } from './forme.js';
@@ -340,17 +341,13 @@ function openLog(kind, t) {
       <input class="field" type="number" inputmode="${steps ? 'numeric' : 'decimal'}" step="${steps ? 1 : 0.5}" min="0" max="${steps ? 100000 : 16}"
         value="${value ?? ''}" placeholder="${steps ? '8000' : '7,5'}" aria-label="${steps ? 'Pasos' : 'Horas'}" autofocus>
       ${steps ? `<div class="actions tight" style="margin-top:10px">
-        <a class="btn small ghost" href="shortcuts://run-shortcut?name=${encodeURIComponent('Pasos Nereas')}">Traer de Salud</a>
-        <button type="button" class="btn small ghost" data-paste>Pegar pasos</button>
+        <a class="btn small ghost" href="${shortcutURL()}">Traer de Salud</a>
+        <button type="button" class="btn small ghost" data-paste>Pegar de Salud</button>
       </div>` : ''}
       <div class="actions" style="margin-top:16px"><button type="submit" class="btn">Guardar</button></div>
     </form>`);
-  node.querySelector('[data-paste]')?.addEventListener('click', () => {
-    navigator.clipboard?.readText?.().then((txt) => {
-      const n = Number(String(txt).replace(/[^\d]/g, ''));
-      if (!n || n > 200000) return toast('No hay pasos copiados');
-      node.querySelector('input').value = n;
-    }).catch(() => toast('No he podido leer lo copiado'));
+  node.querySelector('[data-paste]')?.addEventListener('click', async () => {
+    if (await pasteHealth(t)) { close(); rerender(); }
   });
   node.querySelector('[data-logform]').addEventListener('submit', (e) => {
     e.preventDefault();

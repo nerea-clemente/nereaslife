@@ -1,7 +1,8 @@
 import { state, getDay, getCycleDay, peekCycleDay, peekDay, dayHasData, MEAL_SLOTS, MOMENTS, save } from '../store.js';
 import { today, addDays, longDate, relativeName, nowTime, mondayOf, weekdayIndex, WEEKDAYS } from '../dates.js';
 import { infoFor, FLOWS, SYMPTOMS } from '../cycle.js';
-import { esc, chips, scale, bind, autoGrow, toast, sheet } from '../ui.js';
+import { esc, chips, scale, bind, autoGrow, toast, sheet, rerender } from '../ui.js';
+import { pasteHealth, shortcutURL } from '../health.js';
 import { putPhoto, deletePhoto, photoURL, compress } from '../photos.js';
 import { waterHtml, bindWater } from '../water.js';
 
@@ -158,8 +159,8 @@ export function renderToday(view, params) {
         <input id="steps" type="number" inputmode="numeric" min="0" class="field num wide" data-bind="steps" data-type="number" value="${day.steps ?? ''}" placeholder="8000">
       </div>
       <div class="actions tight">
-        <a class="btn small ghost" href="shortcuts://run-shortcut?name=${encodeURIComponent('Pasos Nereas')}">Traer de Salud</a>
-        <button type="button" class="btn small ghost" data-pastesteps>Pegar pasos</button>
+        <a class="btn small ghost" href="${shortcutURL()}">Traer de Salud</a>
+        <button type="button" class="btn small ghost" data-pastesteps>Pegar de Salud</button>
       </div>
     </section>
 
@@ -312,14 +313,7 @@ export function renderToday(view, params) {
       return;
     }
     if (t.closest('[data-pastesteps]')) {
-      navigator.clipboard?.readText?.().then((txt) => {
-        const n = Number(String(txt).replace(/[^\d]/g, ''));
-        if (!n || n > 200000) return toast('No hay pasos copiados');
-        const input = view.querySelector('#steps');
-        input.value = n;
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        toast(`${n.toLocaleString('es-ES')} pasos`);
-      }).catch(() => toast('No he podido leer lo copiado'));
+      pasteHealth(date).then((ok) => { if (ok) rerender(true); });
       return;
     }
     if (t.closest('[data-adddepo]')) {
