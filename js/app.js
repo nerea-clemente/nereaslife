@@ -13,6 +13,9 @@ import { renderForMe } from './views/forme.js';
 import { renderChallenge } from './views/challenge.js';
 import { renderMemories } from './views/memories.js';
 import { renderMore } from './views/more.js';
+import { renderEdit } from './views/edit.js';
+import { renderStickers } from './views/stickers.js';
+import { announceStickers } from './stickers.js';
 import { flush } from './store.js';
 
 const routes = {
@@ -32,10 +35,12 @@ const routes = {
   dinero: renderMoney,
   memorias: renderMemories,
   mas: renderMore,
+  edit: renderEdit,
+  stickers: renderStickers,
 };
 
 // Pantallas que cuelgan de una pestaña.
-const TAB_OF = { menu: 'mas', ciclo: 'mas', compra: 'mas', precios: 'mas', patrones: 'mas', informe: 'mas', ano: 'mas', parami: 'mas', reto: 'inicio', dinero: 'mas', ajustes: 'mas' };
+const TAB_OF = { menu: 'mas', ciclo: 'mas', compra: 'mas', precios: 'mas', patrones: 'mas', informe: 'mas', ano: 'mas', parami: 'mas', reto: 'inicio', dinero: 'mas', ajustes: 'mas', edit: 'mas', stickers: 'mas' };
 
 const main = document.getElementById('main');
 let lastRoute = null;
@@ -61,6 +66,8 @@ function route() {
   });
   window.scrollTo(0, keepScroll ? y : 0);
   lastRoute = name;
+  // Stickers nuevos: se avisa con calma, después de pintar.
+  setTimeout(() => { try { announceStickers(); } catch { /* nada */ } }, 400);
 
   document.querySelectorAll('.tabbar a').forEach((a) => {
     a.classList.toggle('active', a.dataset.tab === (TAB_OF[name] || name));

@@ -17,7 +17,7 @@ function loadScript(src) {
   });
 }
 
-async function getJsPDF() {
+export async function getJsPDF() {
   if (!window.jspdf) await loadScript('vendor/jspdf.umd.min.js');
   if (!window.jspdf.jsPDF.API.autoTable) await loadScript('vendor/jspdf.plugin.autotable.min.js');
   return window.jspdf.jsPDF;

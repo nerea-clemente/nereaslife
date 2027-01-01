@@ -9,6 +9,8 @@ import { routineHtml, bindRoutine, hasRoutine, isSlowDay, slowListHtml, setSlowD
 import { forMeCardHtml, bindForMe, hasForMe } from './forme.js';
 import { activeChallenges, upcomingChallenges, challengeHomeHtml, upcomingCardHtml, bindChallenges } from './challenge.js';
 import { sortedMemories, fillThumbs } from '../memories.js';
+import { defaultEditMonth, monthStats, peekEdit } from './edit.js';
+import { MONTHS } from '../dates.js';
 import { polaroidHtml, bindAddMemory, cameraSvg } from './memories.js';
 import { upcoming, whenLabel } from './agenda.js';
 import { money, monthSummary, fmtMoney } from '../money.js';
@@ -185,6 +187,12 @@ export function renderHome(view) {
       <span><small>Gastado este mes</small><b>${fmtMoney(ms.spent, { alt: false })}</b></span>
       <span class="small">${ms.budget ? `quedan ${fmtMoney(Math.max(0, ms.budget - ms.spent), { alt: false })} ›` : '›'}</span>
     </a>` : ''}
+
+    ${(() => {
+      const em = defaultEditMonth(t);
+      if (Number(t.slice(8)) > 7 || peekEdit(em)?.savedAt || !monthStats(em).length) return '';
+      return `<a class="area butter edit-nudge" href="#/edit?m=${em}"><span class="hand">The Monthly Edit</span><b>Tu ${MONTHS[Number(em.slice(5)) - 1]} está listo</b><span class="small">Elige las fotos, escribe cómo fue y guárdalo ›</span></a>`;
+    })()}
 
     <section class="lately">
       <div class="card-head"><h2>Life lately</h2><a class="link" href="#/memorias">Ver todo ›</a></div>

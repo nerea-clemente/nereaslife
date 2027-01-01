@@ -519,3 +519,15 @@ export function importChallenge(data) {
   else list.push({ ...c, weeks: {} });
   save();
 }
+
+// Para el Monthly Edit: días con todo hecho de cada reto dentro de un tramo.
+export function challengeStatsBetween(from, to) {
+  return challenges().map((c) => {
+    const a = from > c.start ? from : c.start;
+    const b = to < endOf(c) ? to : endOf(c);
+    if (a > b) return null;
+    let full = 0, n = 0;
+    for (let d = a; d <= b; d = addDays(d, 1)) { n++; const s = dayScore(c, d); if (s.n === s.total) full++; }
+    return { name: c.name, full, days: n };
+  }).filter(Boolean);
+}
