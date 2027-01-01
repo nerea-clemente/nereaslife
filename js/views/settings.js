@@ -1,6 +1,7 @@
 import { state, save, flush, MOMENTS, uid, exportBackup, replaceState } from '../store.js';
 import { importRoutine } from '../routine.js';
 import { importForMe } from './forme.js';
+import { importChallenge } from './challenge.js';
 import { getYear } from '../plan.js';
 import { today, diffDays, iso } from '../dates.js';
 import { esc, bind, toast, shareFile, rerender } from '../ui.js';
@@ -199,6 +200,13 @@ export function renderSettings(view) {
         toast(`Objetivos de ${data.year} importados`);
         input.value = '';
         location.hash = `#/ano?y=${data.year}&t=objetivos`;
+        return;
+      }
+      if (data.kind === 'nereaslife-challenge') {
+        importChallenge(data);
+        flush();
+        toast(`${data.challenge.name} importado: lo tienes en Inicio`);
+        input.value = '';
         return;
       }
       if (data.kind === 'nereaslife-forme') {

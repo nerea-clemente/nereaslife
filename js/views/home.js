@@ -7,6 +7,7 @@ import { esc, bind, rerender } from '../ui.js';
 import { habitsHtml, bindHabits } from '../habits.js';
 import { routineHtml, bindRoutine, hasRoutine } from '../routine.js';
 import { forMeCardHtml, bindForMe, hasForMe } from './forme.js';
+import { activeChallenges, challengeCardHtml, bindChallenges } from './challenge.js';
 import { upcoming, whenLabel } from './agenda.js';
 import { money, monthSummary, fmtMoney } from '../money.js';
 import { weekState } from '../budget.js';
@@ -156,6 +157,8 @@ export function renderHome(view) {
       ${ms.budget ? `<div class="progress ${ms.spent > ms.budget ? 'over' : ''}" style="margin-top:16px"><i style="width:${Math.min(100, Math.round((ms.spent / ms.budget) * 100))}%"></i></div>` : ''}
     </a>` : ''}
 
+    ${activeChallenges(t).map((c) => challengeCardHtml(c, t)).join('')}
+
     ${hasRoutine() ? routineHtml(t) : ''}
 
     ${hasForMe() ? forMeCardHtml(t) : ''}
@@ -224,6 +227,7 @@ export function renderHome(view) {
   bindHabits(view);
   bindRoutine(view);
   bindForMe(view);
+  bindChallenges(view);
 
   if (thisYear) {
     bind(view, { day: () => getYear(now.getFullYear()) }, (node) => {

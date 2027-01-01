@@ -10,6 +10,7 @@ import { renderPatterns } from './views/patterns.js';
 import { renderAgenda } from './views/agenda.js';
 import { renderMoney } from './views/money.js';
 import { renderForMe } from './views/forme.js';
+import { renderChallenge } from './views/challenge.js';
 import { flush } from './store.js';
 
 const routes = {
@@ -18,6 +19,7 @@ const routes = {
   ano: renderYear,
   ciclo: renderCycle,
   parami: renderForMe,
+  reto: renderChallenge,
   menu: renderMenu,
   informe: renderReport,
   ajustes: renderSettings,
@@ -29,7 +31,7 @@ const routes = {
 };
 
 // Pantallas que cuelgan de una pestaña.
-const TAB_OF = { menu: 'inicio', ciclo: 'hoy', compra: 'inicio', precios: 'inicio', patrones: 'hoy', informe: 'inicio', ano: 'inicio', parami: 'inicio' };
+const TAB_OF = { menu: 'inicio', ciclo: 'hoy', compra: 'inicio', precios: 'inicio', patrones: 'hoy', informe: 'inicio', ano: 'inicio', parami: 'inicio', reto: 'inicio' };
 
 const main = document.getElementById('main');
 let lastRoute = null;
