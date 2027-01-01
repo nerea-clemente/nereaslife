@@ -158,7 +158,7 @@ export function renderToday(view, params) {
         <input id="steps" type="number" inputmode="numeric" min="0" class="field num wide" data-bind="steps" data-type="number" value="${day.steps ?? ''}" placeholder="8000">
       </div>
       <div class="actions tight">
-        <a class="btn small ghost" href="shortcuts://run-shortcut?name=${encodeURIComponent('Pasos Nereas')}">Abrir atajo de Salud</a>
+        <a class="btn small ghost" href="shortcuts://run-shortcut?name=${encodeURIComponent('Pasos Nereas')}">Traer de Salud</a>
         <button type="button" class="btn small ghost" data-pastesteps>Pegar pasos</button>
       </div>
     </section>

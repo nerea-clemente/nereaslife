@@ -69,12 +69,12 @@ export function renderSettings(view) {
       <p class="small">Una web no puede leer Salud directamente, pero un atajo del iPhone sí. Se prepara una vez:</p>
       <ol class="steps-list small">
         <li>Abre la app Atajos y crea un atajo nuevo llamado <b>Pasos Nereas</b>.</li>
-        <li>Añade la acción <b>Buscar muestras de salud</b>: tipo Pasos, fecha de inicio "es hoy".</li>
+        <li>Añade la acción <b>Buscar muestras de salud</b>: tipo Pasos, fecha de inicio "es hoy" y, abajo, <b>Agrupar por: Día</b> (así no cuenta dos veces si llevas reloj).</li>
         <li>Añade <b>Calcular estadísticas</b> con Suma.</li>
         <li>Añade <b>Redondear número</b>.</li>
         <li>Añade <b>Copiar en el portapapeles</b>.</li>
       </ol>
-      <p class="small">Después, en el Diario: toca <b>Abrir atajo de Salud</b>, vuelve a la app y toca <b>Pegar pasos</b>.</p>
+      <p class="small">Después, en Inicio (toca los pasos) o en el Diario: toca <b>Traer de Salud</b>, vuelve a la app y toca <b>Pegar pasos</b>.</p>
     </section>
 
     <section class="card">
