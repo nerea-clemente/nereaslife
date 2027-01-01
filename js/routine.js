@@ -107,16 +107,16 @@ export function routineHtml(date = today()) {
   const r = routine();
   const bad = !!dayR(date).bad;
   const head = `
-    <div class="card-head"><h2>Rutina</h2><button type="button" class="link" data-redit>Editar ›</button></div>`;
+    <div class="card-head"><div><span class="hand">Little rituals</span><h2>Rutina</h2></div><button type="button" class="link" data-redit>Editar ›</button></div>`;
 
   if (bad) {
     return `
-    <section class="card routine" data-routine="${date}">
+    <section class="area pink routine" data-routine="${date}">
       ${head}
-      <p class="small routine-note">Día malo. Con esto cuenta como hecho, y lo que no hagas no se acumula para mañana.</p>
+      <p class="small routine-note">Slow day. Con esto cuenta como hecho, y lo que no hagas no se acumula para mañana.</p>
       ${dailyRows(date, 'bad', r.badDay)}
       ${allDone(date, 'bad', r.badDay) ? '<p class="small routine-done">Hecho</p>' : ''}
-      <div class="routine-foot"><span></span><button type="button" class="link" data-rbad>Volver a la rutina normal</button></div>
+      <div class="routine-foot"><span></span><button type="button" class="link" data-rbad>Volver al día normal</button></div>
     </section>`;
   }
 
@@ -157,7 +157,7 @@ export function routineHtml(date = today()) {
   }
 
   return `
-    <section class="card routine" data-routine="${date}">
+    <section class="area pink routine" data-routine="${date}">
       ${head}
       <nav class="segmented">
         <button type="button" class="${part === 'm' ? 'on' : ''}" data-rpart="m">Mañana</button>
@@ -165,8 +165,27 @@ export function routineHtml(date = today()) {
         ${pc.total ? `<button type="button" class="${part === 's' ? 'on' : ''}" data-rpart="s">Semana <small>${pc.done}/${pc.total}</small></button>` : ''}
       </nav>
       ${body}
-      ${r.badDay.length ? `<div class="routine-foot"><span></span><button type="button" class="link" data-rbad>Hoy es un día malo</button></div>` : ''}
     </section>`;
+}
+
+export const isSlowDay = (date = today()) => !!peekDay(date)?.routine?.bad;
+
+// Lista corta del slow day, con la misma lógica de casillas que la rutina.
+export function slowListHtml(date = today()) {
+  const r = routine();
+  const steps = r.badDay.length ? r.badDay : ['Comer algo que te siente bien', 'Agua', 'Limpiar la cara'];
+  return `
+    <div class="slow-list" data-routine="${date}">
+      ${dailyRows(date, 'bad', steps)}
+    </div>`;
+}
+
+// Activa o quita el slow day de un día.
+export function setSlowDay(date, on) {
+  const day = getDay(date);
+  day.routine ||= {};
+  day.routine.bad = on;
+  save();
 }
 
 export function bindRoutine(view) {
@@ -213,7 +232,7 @@ export function bindRoutine(view) {
 const MODES = [['plan', 'Según el plan'], ['alternas', 'Noches alternas'], ['pausa', 'En pausa']];
 const FIELDS = [
   ['morning', 'Cada mañana', 4], ['night', 'Cada noche', 5], ['weekly', 'Una vez por semana', 6],
-  ['biweekly', 'Cada dos semanas', 2], ['monthly', 'Una vez al mes', 3], ['badDay', 'Día malo', 4],
+  ['biweekly', 'Cada dos semanas', 2], ['monthly', 'Una vez al mes', 3], ['badDay', 'Slow day', 4],
   ['retinalNight', 'Noche de retinal', 5],
 ];
 

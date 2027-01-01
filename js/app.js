@@ -11,6 +11,8 @@ import { renderAgenda } from './views/agenda.js';
 import { renderMoney } from './views/money.js';
 import { renderForMe } from './views/forme.js';
 import { renderChallenge } from './views/challenge.js';
+import { renderMemories } from './views/memories.js';
+import { renderMore } from './views/more.js';
 import { flush } from './store.js';
 
 const routes = {
@@ -28,10 +30,12 @@ const routes = {
   patrones: renderPatterns,
   agenda: renderAgenda,
   dinero: renderMoney,
+  memorias: renderMemories,
+  mas: renderMore,
 };
 
 // Pantallas que cuelgan de una pestaña.
-const TAB_OF = { menu: 'inicio', ciclo: 'hoy', compra: 'inicio', precios: 'inicio', patrones: 'hoy', informe: 'inicio', ano: 'inicio', parami: 'inicio', reto: 'inicio' };
+const TAB_OF = { menu: 'mas', ciclo: 'mas', compra: 'mas', precios: 'mas', patrones: 'mas', informe: 'mas', ano: 'mas', parami: 'mas', reto: 'inicio', dinero: 'mas', ajustes: 'mas' };
 
 const main = document.getElementById('main');
 let lastRoute = null;

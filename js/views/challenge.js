@@ -105,12 +105,60 @@ export function challengeCardHtml(c, date = today()) {
     </section>`;
 }
 
+const MILESTONES = [15, 30, 45, 60, 75];
+
+function ring(n, total, label) {
+  const r = 34, C = 2 * Math.PI * r;
+  const f = total ? Math.min(1, n / total) : 0;
+  return `
+    <svg class="ring" viewBox="0 0 84 84" role="img" aria-label="${label}">
+      <circle cx="42" cy="42" r="${r}" class="ring-track"/>
+      <circle cx="42" cy="42" r="${r}" class="ring-fill" stroke-dasharray="${(f * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 42 42)"/>
+      <text x="42" y="46" text-anchor="middle" class="ring-num">${n}/${total}</text>
+      <text x="42" y="61" text-anchor="middle" class="ring-sub">hoy</text>
+    </svg>`;
+}
+
+// Tarjeta compacta de Inicio: día, progreso, hábitos de hoy y próximo hito.
+export function challengeHomeHtml(c, date = today()) {
+  const n = dayNo(c, date);
+  const sc = dayScore(c, date);
+  const marks = MILESTONES.filter((m) => m <= c.days);
+  const next = marks.find((m) => m >= n) ?? c.days;
+  const left = next - n;
+  const segs = [0, ...marks].slice(0, -1).map((from, i) => {
+    const to = marks[i];
+    const f = Math.max(0, Math.min(1, (n - from) / (to - from)));
+    return `<i style="flex:${to - from}"><b style="width:${Math.round(f * 100)}%"></b></i>`;
+  }).join('');
+  return `
+    <a class="area butter ch-home" href="#/reto?id=${esc(c.id)}&d=${date}">
+      <div class="ch-home-top">
+        <div>
+          <span class="hand">The Good Habits Club</span>
+          <b class="ch-home-name">${esc(c.name)}</b>
+          <span class="small">Día ${n} de ${c.days}</span>
+        </div>
+        ${ring(sc.n, sc.total, `${sc.n} de ${sc.total} hábitos hoy`)}
+      </div>
+      <div class="ch-segs" aria-hidden="true">${segs}</div>
+      <div class="ch-home-foot"><span>${left <= 0 ? (next === c.days ? 'Último día' : `Hoy: hito del día ${next}`) : `Próximo hito: día ${next}, ${left === 1 ? 'mañana' : `en ${left} días`}`}</span><span class="strong">Marcar ›</span></div>
+    </a>`;
+}
+
 export function upcomingCardHtml(c, date = today()) {
   const n = diffDays(c.start, date);
   return `
-    <a class="card challenge" href="#/reto?id=${esc(c.id)}">
-      <div class="card-head"><h2>${esc(c.name)}</h2><span class="link">Ver ›</span></div>
-      <p class="small muted">Empieza el ${shortDate(c.start)} | ${n === 1 ? 'mañana' : `faltan ${n} días`}</p>
+    <a class="area butter ch-home" href="#/reto?id=${esc(c.id)}">
+      <div class="ch-home-top">
+        <div>
+          <span class="hand">The Good Habits Club</span>
+          <b class="ch-home-name">${esc(c.name)}</b>
+          <span class="small">Empieza el ${shortDate(c.start)} | ${n === 1 ? 'mañana' : `faltan ${n} días`}</span>
+        </div>
+        <span class="ch-count"><b>${n}</b><small>${n === 1 ? 'día' : 'días'}</small></span>
+      </div>
+      <div class="ch-home-foot"><span>${c.daily.length} hábitos al día | ${c.days} días</span><span class="strong">Ver ›</span></div>
     </a>`;
 }
 

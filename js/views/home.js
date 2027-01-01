@@ -1,19 +1,23 @@
-import { state, peekDay, MENU_SLOTS, flush, uid } from '../store.js';
-import { today, longDate, addDays, WEEKDAYS_SHORT, weekdayIndex } from '../dates.js';
+import { state, peekDay, getDay, save, MENU_SLOTS, flush, uid } from '../store.js';
+import { today, longDate, addDays, mondayOf, WEEKDAYS_SHORT, weekdayIndex } from '../dates.js';
 import { infoFor } from '../cycle.js';
 import { peekYear, getYear, getMonth, goalStats, defaultPlanYear, isFirstSunday, MONTHS_CAP } from '../plan.js';
 import { plannedMeals } from './today.js';
-import { esc, bind, rerender } from '../ui.js';
+import { esc, bind, rerender, sheet } from '../ui.js';
 import { habitsHtml, bindHabits } from '../habits.js';
-import { routineHtml, bindRoutine, hasRoutine } from '../routine.js';
+import { routineHtml, bindRoutine, hasRoutine, isSlowDay, slowListHtml, setSlowDay } from '../routine.js';
 import { forMeCardHtml, bindForMe, hasForMe } from './forme.js';
-import { activeChallenges, upcomingChallenges, challengeCardHtml, upcomingCardHtml, bindChallenges } from './challenge.js';
+import { activeChallenges, upcomingChallenges, challengeHomeHtml, upcomingCardHtml, bindChallenges } from './challenge.js';
+import { sortedMemories, fillThumbs } from '../memories.js';
+import { polaroidHtml, bindAddMemory, cameraSvg } from './memories.js';
 import { upcoming, whenLabel } from './agenda.js';
 import { money, monthSummary, fmtMoney } from '../money.js';
 import { weekState } from '../budget.js';
 import { finMonthOf } from '../finmonth.js';
 
 const QUOTES = [
+  'More living, less overthinking.',
+  'A life to live, not just a life to organise.',
   'Las mañanas lentas también cuentan.',
   'Hecho es mejor que perfecto.',
   'Poco a poco también se llega.',
@@ -89,38 +93,125 @@ export function renderHome(view) {
   const wk = weekState();
   const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 
+  // ---------- Slow day: solo lo básico ----------
+  if (isSlowDay(t)) {
+    const w = day?.water || 0;
+    const ml = Number(st.bottleMl) || 750;
+    view.innerHTML = `
+      <header class="home-head"><span class="wordmark">nerea's life.</span><span class="hand">Slow day</span></header>
+      <section class="slow">
+        <span class="page-doodle lavender">${MOON}</span>
+        <h1>Hoy, despacio.</h1>
+        <p>Con esto basta. Lo que no hagas no se acumula para mañana.</p>
+        <div class="slow-card">${slowListHtml(t)}</div>
+        <div class="tiles">
+          <div class="tile lavender-soft">
+            <div class="tile-top">${DROP}<button type="button" class="tile-plus" data-water-home="0.5" aria-label="Añadir media owala">+</button></div>
+            <span><b>${fmtL((w * ml) / 1000)}</b><small>de agua</small></span>
+          </div>
+          <label class="tile lavender-soft">
+            <div class="tile-top">${cameraSvg}</div>
+            <span><b>Añadir</b><small>una foto</small></span>
+            <input type="file" accept="image/*" hidden data-memadd="gallery">
+          </label>
+        </div>
+        <p class="muted small">El reto, el dinero y lo demás siguen ahí, sin cambios. Hoy no te los enseño.</p>
+        <button type="button" class="btn ghost block" data-slow="off">Volver al día normal</button>
+      </section>`;
+    bindRoutine(view);
+    bindAddMemory(view);
+    bindHomeQuick(view, t);
+    return;
+  }
+
+  const monday = mondayOf(t);
+  let gymWeek = 0;
+  for (let d = monday; d <= t; d = addDays(d, 1)) if (peekDay(d)?.gym?.done === true) gymWeek++;
+  const water = day?.water || 0;
+  const ml = Number(st.bottleMl) || 750;
+  const waterGoalL = ((Number(st.waterGoal) || 3) * ml) / 1000;
+  const sleepH = day?.sleep?.hours;
+  const latest = sortedMemories().slice(0, 2);
+  const active = activeChallenges(t);
+  const next = upcomingChallenges(t);
+
   view.innerHTML = `
-    <section class="banner">
-      <div class="banner-top">
-        <p>${longDate(t)}</p>
-      </div>
-      <h1>${greeting()}, ${esc(st.name || 'Nerea')}</h1>
-      <p class="banner-quote">${esc(quote)}</p>
+    <header class="home-head">
+      <span class="wordmark">nerea's life.</span>
+      <a class="icon-btn" href="#/agenda" aria-label="Agenda">${icon('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16 M8 3v4 M16 3v4"/>')}</a>
+    </header>
+
+    <section class="hello">
+      <p>${longDate(t)}</p>
+      <h1>Hello, lovely life!</h1>
+      <p class="hand">${esc(quote)}</p>
+      <span class="hello-sun">${SUN}</span>
     </section>
 
-    <a class="summary" href="#/hoy">
-      <div class="summary-head"><h2>Hoy</h2><span class="link">Abrir diario ›</span></div>
-      <div class="mini-stats">
-        <div><b>${info ? info.day : '—'}</b><small>${info && !info.irregular ? `día del ciclo, ${info.phase.name.split(' ')[0].toLowerCase()}` : 'día del ciclo'}</small></div>
-        <div><b>${mealsDone}/4</b><small>comidas</small></div>
-        <div><b>${suppsDone}/${supps.length}</b><small>suplementos</small></div>
-        <div><b>${day?.steps != null ? fmtSteps(day.steps) : '—'}</b><small>pasos</small></div>
-      </div>
-    </a>
+    ${active.map((c) => challengeHomeHtml(c, t)).join('')}
+    ${next.map((c) => upcomingCardHtml(c, t)).join('')}
 
-    <nav class="quick" aria-label="Accesos rápidos">
-      <a href="#/menu">${icon('<path d="M4 12h16a8 8 0 0 1-16 0z M8 8c0-2 2-2 2-4 M13 8c0-2 2-2 2-4"/>')}Menú</a>
-      <a href="#/compra">${icon('<path d="M5 8h14l-1.5 12h-11z M9 8V6a3 3 0 0 1 6 0v2"/>')}Compra</a>
-      <a href="#/patrones">${icon('<path d="M4 19h16 M7 16V11 M12 16V6 M17 16v-3"/>')}Patrones</a>
-      <a href="#/ciclo">${icon('<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/>')}Ciclo</a>
-      <a href="#/ano?y=${planYear}">${icon('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>')}Mi ${planYear}</a>
-    </nav>
+    <section class="tiles" aria-label="Hoy">
+      <button type="button" class="tile matcha" data-log="steps">
+        <div class="tile-top">${STEPS}</div>
+        <span><b>${day?.steps != null ? fmtSteps(day.steps) : '—'}</b><small>de ${fmtSteps(goal)} pasos</small></span>
+      </button>
+      <div class="tile matcha-soft">
+        <div class="tile-top">${DROP}<button type="button" class="tile-plus" data-water-home="0.5" aria-label="Añadir media owala">+</button></div>
+        <span><b>${fmtL((water * ml) / 1000)}</b><small>de ${fmtL(waterGoalL)} | ${fmtN(water)} ${water === 1 ? 'owala' : 'owalas'}</small></span>
+      </div>
+      <a class="tile matcha" href="#/hoy">
+        <div class="tile-top">${DUMBBELL}</div>
+        <span><b>${gymWeek} de 3</b><small>entrenos esta semana</small></span>
+      </a>
+      <button type="button" class="tile matcha-soft" data-log="sleep">
+        <div class="tile-top">${MOON}</div>
+        <span><b>${sleepH != null ? `${fmtN(sleepH)} h` : '—'}</b><small>dormidas anoche</small></span>
+      </button>
+    </section>
+
+    <div class="pills">
+      <a class="pill" href="#/hoy">Comidas <b>${mealsDone} de 4</b></a>
+      <a class="pill" href="#/hoy">Suplementos <b>${suppsDone} de ${supps.length}</b></a>
+      ${info ? `<a class="pill lavender" href="#/ciclo">Ciclo, día ${info.day}</a>` : ''}
+    </div>
+
+    ${wk ? `
+    <a class="money-tile ${wk.status}" href="#/dinero?t=semana">
+      <span><small>Te quedan esta semana</small><b>${fmtMoney(wk.left, { alt: false })}</b></span>
+      <span class="small">${wk.status === 'red' ? 'Te has pasado ›' : `Hasta el ${Number(wk.end.slice(8))}/${Number(wk.end.slice(5, 7))} ›`}</span>
+    </a>` : showMoney ? `
+    <a class="money-tile" href="#/dinero">
+      <span><small>Gastado este mes</small><b>${fmtMoney(ms.spent, { alt: false })}</b></span>
+      <span class="small">${ms.budget ? `quedan ${fmtMoney(Math.max(0, ms.budget - ms.spent), { alt: false })} ›` : '›'}</span>
+    </a>` : ''}
+
+    <section class="lately">
+      <div class="card-head"><h2>Life lately</h2><a class="link" href="#/memorias">Ver todo ›</a></div>
+      <div class="lately-row">
+        ${latest.map((m, i) => polaroidHtml(m, i)).join('')}
+        <label class="lately-add">${cameraSvg}<span>Añadir foto</span><input type="file" accept="image/*" hidden data-memadd="gallery"></label>
+      </div>
+    </section>
+
+    ${reminders.join('')}
 
     ${soon.length ? `
     <a class="card" href="#/agenda">
       <div class="card-head"><h2>Próximo</h2><span class="link">Agenda ›</span></div>
       ${soon.map((e) => `<div class="soon"><span>${whenLabel(e.on)}</span><p>${e.time ? `${e.time} | ` : ''}${esc(e.title)}</p></div>`).join('')}
     </a>` : ''}
+
+    ${hasRoutine() ? routineHtml(t) : ''}
+
+    ${hasForMe() ? forMeCardHtml(t) : ''}
+
+    <section class="card">
+      <div class="card-head"><h2>Menú de hoy</h2><a class="link" href="#/menu">Semana ›</a></div>
+      ${planned.length
+        ? `<div class="menu-today">${planned.map((s) => `<div><span>${s.name}</span><p>${esc(plan[s.id])}</p></div>`).join('')}</div>`
+        : `<p class="muted small">No hay menú para hoy. <a class="link" href="#/menu">Añadir el menú de la semana</a></p>`}
+    </section>
 
     <section class="card">
       <form class="capture" data-capture>
@@ -130,39 +221,6 @@ export function renderHome(view) {
       ${inbox.length ? `<div class="inbox">${inbox.slice(0, 6).map((n) => `
         <div class="inbox-item"><button type="button" data-delnote="${esc(n.id)}" aria-label="Hecho"></button><span>${esc(n.text)}</span></div>`).join('')}</div>` : ''}
     </section>
-
-    ${reminders.join('')}
-
-    <section class="card">
-      <div class="card-head"><h2>Menú de hoy</h2><a class="link" href="#/menu">Semana ›</a></div>
-      ${planned.length
-        ? `<div class="menu-today">${planned.map((s) => `<div><span>${s.name}</span><p>${esc(plan[s.id])}</p></div>`).join('')}</div>`
-        : `<p class="muted small">No hay menú para hoy. <a class="link" href="#/menu">Añadir el menú de la semana</a></p>`}
-    </section>
-
-    ${wk ? `
-    <a class="card week-hero home ${wk.status}" href="#/dinero?t=semana">
-      <small>Te quedan esta semana</small>
-      <b>${fmtMoney(wk.left, { alt: false })}</b>
-      <div class="progress"><i style="width:${Math.max(0, Math.min(100, Math.round((wk.left / Math.max(1, wk.budget + wk.carry)) * 100)))}%"></i></div>
-      <p class="small">${wk.status === 'red' ? 'Te has pasado: se resta de la semana que viene.' : `Hasta el ${Number(wk.end.slice(8))}/${Number(wk.end.slice(5, 7))} | gastado ${fmtMoney(wk.spent, { alt: false })}`}</p>
-    </a>` : showMoney ? `
-    <a class="card" href="#/dinero">
-      <div class="card-head"><h2>Dinero</h2><span class="link">Ver mes ›</span></div>
-      <div class="mini-stats three">
-        <div><b>${fmtMoney(ms.spent, { alt: false })}</b><small>gastado</small></div>
-        <div><b>${ms.budget ? fmtMoney(Math.max(0, ms.budget - ms.spent), { alt: false }) : '—'}</b><small>queda del presupuesto</small></div>
-        <div><b>${fmtMoney(ms.saved, { alt: false })}</b><small>ahorrado</small></div>
-      </div>
-      ${ms.budget ? `<div class="progress ${ms.spent > ms.budget ? 'over' : ''}" style="margin-top:16px"><i style="width:${Math.min(100, Math.round((ms.spent / ms.budget) * 100))}%"></i></div>` : ''}
-    </a>` : ''}
-
-    ${activeChallenges(t).map((c) => challengeCardHtml(c, t)).join('')}
-    ${upcomingChallenges(t).map((c) => upcomingCardHtml(c, t)).join('')}
-
-    ${hasRoutine() ? routineHtml(t) : ''}
-
-    ${hasForMe() ? forMeCardHtml(t) : ''}
 
     ${(st.habits || []).length ? `
     <section class="card">
@@ -201,10 +259,14 @@ export function renderHome(view) {
         : `<p class="muted small">Aún no hay pasos para este mes.</p>`}
     </section>` : ''}
 
-    <nav class="more-links">
-      <a href="#/informe">Informe para tu coach <span>›</span></a>
-      <a href="#/ano?y=${planYear}">Mi ${planYear} <span>›</span></a>
+    <nav class="quick" aria-label="Accesos rápidos">
+      <a href="#/menu"><span>${icon('<circle cx="12" cy="13" r="7"/><path d="M4 4v5 M7 4v5 M5.5 9v11"/>')}</span>Menú</a>
+      <a href="#/compra"><span>${icon('<path d="M4 8h16l-2 12H6z M9 8c0-4 6-4 6 0"/>')}</span>Compra</a>
+      <a href="#/ciclo"><span>${icon('<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" class="fill-lav"/>')}</span>Ciclo</a>
+      <a href="#/ano?y=${planYear}"><span>${icon('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>')}</span>Mi ${planYear}</a>
     </nav>
+
+    <button type="button" class="slow-toggle" data-slow="on">${MOON}<span><b>¿Hoy vas despacio?</b><small>Activa el slow day y solo verás lo básico</small></span></button>
   `;
 
   view.querySelector('[data-capture]').addEventListener('submit', (e) => {
@@ -229,6 +291,9 @@ export function renderHome(view) {
   bindRoutine(view);
   bindForMe(view);
   bindChallenges(view);
+  bindAddMemory(view);
+  bindHomeQuick(view, t);
+  fillThumbs(view);
 
   if (thisYear) {
     bind(view, { day: () => getYear(now.getFullYear()) }, (node) => {
@@ -236,3 +301,53 @@ export function renderHome(view) {
     });
   }
 }
+
+// ---------- Apuntar desde Inicio ----------
+
+const fmtN = (n) => Number(n).toLocaleString('es-ES', { maximumFractionDigits: 1 });
+const fmtL = (l) => `${fmtN(Math.round(l * 10) / 10)} L`;
+
+function bindHomeQuick(view, t) {
+  view.addEventListener('click', (e) => {
+    const w = e.target.closest('[data-water-home]');
+    if (w) {
+      const day = getDay(t);
+      day.water = Math.max(0, Math.round(((day.water || 0) + Number(w.dataset.waterHome)) * 2) / 2);
+      save(); rerender(); return;
+    }
+    const slow = e.target.closest('[data-slow]');
+    if (slow) { setSlowDay(t, slow.dataset.slow === 'on'); rerender(false); return; }
+    const log = e.target.closest('[data-log]');
+    if (log) openLog(log.dataset.log, t);
+  });
+}
+
+function openLog(kind, t) {
+  const day = peekDay(t);
+  const steps = kind === 'steps';
+  const value = steps ? day?.steps : day?.sleep?.hours;
+  const { node, close } = sheet(`
+    <h2>${steps ? 'Pasos de hoy' : 'Horas dormidas anoche'}</h2>
+    <form data-logform>
+      <input class="field" type="number" inputmode="${steps ? 'numeric' : 'decimal'}" step="${steps ? 1 : 0.5}" min="0" max="${steps ? 100000 : 16}"
+        value="${value ?? ''}" placeholder="${steps ? '8000' : '7,5'}" aria-label="${steps ? 'Pasos' : 'Horas'}" autofocus>
+      <div class="actions" style="margin-top:16px"><button type="submit" class="btn">Guardar</button></div>
+    </form>`);
+  node.querySelector('[data-logform]').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const raw = e.target.querySelector('input').value.replace(',', '.');
+    const n = raw === '' ? null : Number(raw);
+    const d = getDay(t);
+    if (steps) d.steps = n == null ? null : Math.round(n);
+    else { d.sleep ||= { hours: null, quality: null }; d.sleep.hours = n; }
+    save(); close(); rerender();
+  });
+}
+
+// ---------- Dibujos ----------
+
+const SUN = '<svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="8" class="fill-butter"/><path d="M23 5 V10 M23 36 V41 M5 23 H10 M36 23 H41 M10 10 L13 13 M33 33 L36 36 M36 10 L33 13 M13 33 L10 36"/></svg>';
+const STEPS = '<svg viewBox="0 0 28 28" aria-hidden="true"><ellipse cx="9" cy="10" rx="4" ry="6"/><ellipse cx="19" cy="17" rx="4" ry="6"/></svg>';
+const DROP = '<svg viewBox="0 0 22 24" aria-hidden="true"><path d="M11 2 C6 9 3 13 3 16 C3 20 7 22 11 22 C15 22 19 20 19 16 C19 13 16 9 11 2 Z"/></svg>';
+const DUMBBELL = '<svg viewBox="0 0 56 56" aria-hidden="true"><path d="M6 28 H12 M44 28 H50 M20 28 H36"/><rect x="12" y="18" width="8" height="20" rx="2"/><rect x="36" y="18" width="8" height="20" rx="2"/></svg>';
+const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3 C10 4 6 9 7 15 C8 20 14 22 19 19 C13 19 10 13 12 8 C13 6 15 4 17 3 Z"/></svg>';

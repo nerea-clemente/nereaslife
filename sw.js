@@ -1,13 +1,14 @@
 // Permite abrir la app sin conexión. Cambia VERSION al publicar cambios.
-const VERSION = 'v32';
+const VERSION = 'v33';
 const CACHE = `nereaslife-${VERSION}`;
 const FILES = [
   './',
   'index.html',
   'manifest.webmanifest',
   'css/app.css',
-  'fonts/instrument-serif.woff2',
-  'fonts/instrument-serif-italic.woff2',
+  'fonts/playfair.woff2',
+  'fonts/playfair-italic.woff2',
+  'fonts/caveat.woff2',
   'fonts/inter.woff2',
   'js/app.js',
   'js/store.js',
@@ -24,6 +25,9 @@ const FILES = [
   'js/routine.js',
   'js/views/forme.js',
   'js/views/challenge.js',
+  'js/memories.js',
+  'js/views/memories.js',
+  'js/views/more.js',
   'js/ics.js',
   'js/views/shopping.js',
   'js/views/patterns.js',

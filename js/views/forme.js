@@ -53,8 +53,8 @@ function counterRows(date) {
 
 export function forMeCardHtml(date = today()) {
   return `
-    <section class="card forme" data-forme>
-      <div class="card-head"><h2>Para mí</h2><a class="link" href="#/parami">Ver ›</a></div>
+    <section class="area forme" data-forme>
+      <div class="card-head"><div><span class="hand">Just for joy</span><h2>Para mí</h2></div><a class="link" href="#/parami">Ver ›</a></div>
       ${counterRows(date)}
     </section>`;
 }
