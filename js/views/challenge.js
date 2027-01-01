@@ -1,8 +1,8 @@
 // Retos temporales (por ejemplo, un 75 Medium). Si un día no se cumple algo, se apunta y se sigue:
 // no hay reinicio ni rojo.
 import { state, getDay, peekDay, save, flush, uid } from '../store.js';
-import { today, addDays, diffDays, shortDate, rangeLabel } from '../dates.js';
-import { esc, toast, rerender } from '../ui.js';
+import { today, addDays, diffDays, shortDate, rangeLabel, WEEKDAYS_SHORT, weekdayIndex } from '../dates.js';
+import { esc, toast, rerender, sheet } from '../ui.js';
 import { putPhoto, photoURL, compress } from '../photos.js';
 
 const fmt = (n, d = 0) => {
@@ -113,7 +113,7 @@ function ring(n, total, label) {
   return `
     <svg class="ring" viewBox="0 0 84 84" role="img" aria-label="${label}">
       <circle cx="42" cy="42" r="${r}" class="ring-track"/>
-      <circle cx="42" cy="42" r="${r}" class="ring-fill" stroke-dasharray="${(f * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 42 42)"/>
+      ${f > 0 ? `<circle cx="42" cy="42" r="${r}" class="ring-fill" stroke-dasharray="${(f * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 42 42)"/>` : ''}
       <text x="42" y="46" text-anchor="middle" class="ring-num">${n}/${total}</text>
       <text x="42" y="61" text-anchor="middle" class="ring-sub">hoy</text>
     </svg>`;
@@ -239,6 +239,141 @@ function goalTiles(c, t) {
 }
 
 const REVIEW = [['energia', 'Energía'], ['descanso', 'Descanso'], ['fuerza', 'Fuerza'], ['animo', 'Ánimo'], ['bienestar', 'Bienestar']];
+const MILESTONE_NAMES = { 15: 'Primer hito', 30: 'Constancia', 45: 'Mitad del reto', 60: 'Casi ahí', 75: 'Reto completado' };
+const MILESTONE_TEXT = {
+  15: 'Dos semanas apareciendo por ti. Lo difícil era empezar, y ya está hecho.',
+  30: 'Un mes entero. Esto ya no es un propósito, empieza a ser tu forma de vivir.',
+  45: 'Mitad del camino. Mira todo lo que ya has sumado.',
+  60: 'Quedan dos semanas. Sin prisa: solo seguir como hasta ahora.',
+  75: 'Setenta y cinco días. Lo has hecho a tu manera, y eso es lo que cuenta.',
+};
+const STAR = '<svg viewBox="0 0 56 56" aria-hidden="true"><path d="M28 8 L32 24 L48 28 L32 32 L28 48 L24 32 L8 28 L24 24 Z"/></svg>';
+const LOCK = '<svg viewBox="0 0 34 34" aria-hidden="true"><rect x="7" y="15" width="20" height="14" rx="3"/><path d="M11 15 V10 C11 4 23 4 23 10 V15"/></svg>';
+const BOW = '<svg viewBox="0 0 56 56" aria-hidden="true"><path d="M28 26 C20 14 8 16 10 24 C12 32 22 30 28 26 Z M28 26 C36 14 48 16 46 24 C44 32 34 30 28 26 Z M26 28 L18 46 M30 28 L38 46"/></svg>';
+
+let tab = 'hoy';
+
+function bigRing(n, total, top, bottom) {
+  const r = 56, C = 2 * Math.PI * r;
+  const f = total ? Math.min(1, n / total) : 0;
+  return `
+    <svg class="big-ring" viewBox="0 0 132 132" role="img" aria-label="${top} ${bottom}">
+      <circle cx="66" cy="66" r="${r}" class="ring-track"/>
+      ${f > 0 ? `<circle cx="66" cy="66" r="${r}" class="ring-fill" stroke-dasharray="${(f * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 66 66)"/>` : ''}
+      <text x="66" y="58" text-anchor="middle" class="ring-sub">${top}</text>
+      <text x="66" y="92" text-anchor="middle" class="ring-big">${bottom}</text>
+    </svg>`;
+}
+
+// Resumen de un tramo de días (para hitos y final).
+function blockSummary(c, from, to) {
+  let steps = 0, gym = 0, full = 0, days = 0, habits = 0;
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    const day = peekDay(d);
+    steps += day?.steps || 0;
+    if (day?.gym?.done === true) gym++;
+    const sc = dayScore(c, d);
+    habits += sc.n; days++;
+    if (sc.n === sc.total) full++;
+  }
+  return { steps, gym, full, days, habits, possible: days * c.daily.length };
+}
+
+function summaryTiles(sm, extra = []) {
+  const tiles = [
+    [`${sm.full}`, sm.full === 1 ? 'día con todo hecho' : 'días con todo hecho'],
+    [`${Math.round((sm.habits / Math.max(1, sm.possible)) * 100)}%`, 'de los hábitos'],
+    ...(sm.steps ? [[fmt(sm.steps), 'pasos']] : []),
+    ...(sm.gym ? [[`${sm.gym}`, sm.gym === 1 ? 'entreno' : 'entrenos']] : []),
+    ...extra,
+  ];
+  return `<div class="ch-sum">${tiles.map(([b, l]) => `<div><b>${b}</b><small>${l}</small></div>`).join('')}</div>`;
+}
+
+function celebrationHtml(c, m, t) {
+  const from = m === MILESTONES_FIRST ? c.start : addDays(c.start, prevMilestone(c, m));
+  const sm = blockSummary(c, from, addDays(c.start, m - 1) > t ? t : addDays(c.start, m - 1));
+  return `
+    <section class="ch-celebrate">
+      <span class="ch-celebrate-star">${STAR}</span>
+      <span class="hand">Día ${m}</span>
+      <h2>${MILESTONE_NAMES[m] || `Hito del día ${m}`}</h2>
+      <p>${MILESTONE_TEXT[m] || 'Un tramo más.'}</p>
+      ${summaryTiles(sm)}
+      <p class="small">${m === MILESTONES_FIRST ? 'Desde el día 1' : `Desde el día ${prevMilestone(c, m) + 1}`}</p>
+      <button type="button" class="btn" data-chcelebrate="${esc(c.id)}|${m}">Guardar el sticker</button>
+    </section>`;
+}
+const MILESTONES_FIRST = 15;
+const prevMilestone = (c, m) => [0, ...MILESTONES].filter((x) => x < m).pop();
+
+function finalHtml(c, tot, stickers) {
+  const sm = blockSummary(c, c.start, endOf(c));
+  const extra = [];
+  if (tot.pages) extra.push([fmt(tot.pages), 'páginas leídas']);
+  if (tot.water) extra.push([`${fmt(tot.water, 1)} L`, 'de agua']);
+  const best = c.daily.map((r) => [r, tot.count[r.id] || 0]).sort((a, b) => b[1] - a[1]).slice(0, 3).filter((x) => x[1] > 0);
+  return `
+    <section class="ch-final">
+      <span class="hand">Lo has hecho</span>
+      <h2>Tus ${c.days} días</h2>
+      ${summaryTiles(sm, extra)}
+      ${best.length ? `<div class="row-label">Lo que más has cuidado</div>${best.map(([r, n]) => `<div class="ch-best"><span>${esc(r.text)}</span><b>${n} días</b></div>`).join('')}` : ''}
+      <p class="small">Sin reinicios: cada día que apuntaste cuenta.</p>
+      ${stickers ? `<button type="button" class="btn" data-chcelebrate="${esc(c.id)}|${c.days}">Guardar los stickers</button>` : ''}
+    </section>`;
+}
+
+function milestonesHtml(c, t) {
+  const n = dayNo(c, t);
+  return `
+    <div class="ch-miles">
+      ${MILESTONES.filter((m) => m <= c.days).map((m) => {
+        const got = !!c.celebrated?.[m];
+        const reached = n >= m;
+        const left = m - n;
+        return `
+          <div class="ch-mile ${got || reached ? 'got' : ''}">
+            <span>${got || reached ? STAR : m}</span>
+            <small>${got || reached ? `Día ${m}` : t < c.start ? `día ${m}` : left === 1 ? 'mañana' : `${left} días`}</small>
+          </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function weekBars(c, w, t) {
+  const { from, to } = weekRange(c, w);
+  const out = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    const future = d > t;
+    const sc = dayScore(c, d);
+    const h = future ? 8 : Math.max(8, Math.round((sc.n / sc.total) * 100));
+    out.push(`<div class="wk-bar ${future ? 'future' : ''}"><i style="height:${h}%"></i><small>${WEEKDAYS_SHORT[weekdayIndex(d)]}</small></div>`);
+  }
+  return `<div class="wk-bars" aria-hidden="true">${out.join('')}</div>`;
+}
+
+function photosTab(c, t) {
+  const weeks = Math.ceil(c.days / 7);
+  const cur = Math.min(weeks, Math.max(1, weekNo(c, t < c.start ? c.start : t > endOf(c) ? endOf(c) : t)));
+  const list = [];
+  for (let w = 1; w <= weeks; w++) if (c.weeks?.[w]?.photo) list.push({ w, id: c.weeks[w].photo });
+  const first = list[0], last = list[list.length - 1];
+  return `
+    <section class="ch-private">
+      <span class="ch-lock">${LOCK}</span>
+      <p class="small"><b>Solo se ven aquí.</b> Nunca salen en Memorias, ni en el Monthly Edit ni en el Wrapped, ni en la copia salvo que lo marques en Ajustes.</p>
+    </section>
+    ${list.length >= 2 ? `
+    <div class="row-label">Semana ${first.w} y semana ${last.w}</div>
+    <div class="ch-compare"><img alt="Semana ${first.w}" data-photo-id="${esc(first.id)}"><img alt="Semana ${last.w}" data-photo-id="${esc(last.id)}"></div>` : ''}
+    <div class="row-label">Todas</div>
+    <div class="ch-gallery">
+      ${list.map((p) => `<button type="button" data-chview="${esc(p.id)}" aria-label="Foto de la semana ${p.w}"><img alt="" data-photo-id="${esc(p.id)}"><small>Semana ${p.w}</small></button>`).join('')}
+      ${t >= c.start && t <= endOf(c) ? `<label class="ch-gallery-add">${c.weeks?.[cur]?.photo ? 'Cambiar la de esta semana' : `Añadir la de la semana ${cur}`}<input type="file" accept="image/*" data-chphoto="${esc(c.id)}|${cur}" hidden></label>` : ''}
+    </div>
+    ${list.length ? '' : '<p class="muted small">Aún no hay fotos. Una por semana, con la misma luz y el mismo sitio, es lo que mejor se compara.</p>'}`;
+}
 
 export function renderChallenge(view, params) {
   const c = challenges().find((x) => x.id === params.get('id')) || activeChallenges()[0] || challenges()[0];
@@ -246,69 +381,133 @@ export function renderChallenge(view, params) {
   const t = today();
   const last = t > endOf(c) ? endOf(c) : t < c.start ? c.start : t;
   const notYet = t < c.start;
+  const done = t > endOf(c);
   const date = params.get('d') && params.get('d') >= c.start && params.get('d') <= last ? params.get('d') : last;
   const w = weekNo(c, date);
   const wk = c.weeks?.[w] || {};
   const tot = totals(c, last);
   const link = (o) => `#/reto?${new URLSearchParams({ id: c.id, d: date, ...o })}`;
+  const n = dayNo(c, last);
+  const sc = dayScore(c, last);
+  // Primer hito alcanzado y aún sin celebrar.
+  // Si se han juntado varios, solo el último; al guardarlo se guardan también los anteriores.
+  const pendingAll = notYet ? [] : MILESTONES.filter((m) => m <= c.days && n >= m && !c.celebrated?.[m]);
+  const pending = done ? null : pendingAll.pop();
+
+  let body = '';
+  if (tab === 'semana') {
+    body = `
+      <section class="ch-block">
+        <div class="card-head"><h2>Semana ${w}</h2><span class="count">${rangeLabel(weekRange(c, w).from, weekRange(c, w).to)}</span></div>
+        ${notYet ? '' : weekBars(c, w, t)}
+        ${c.weekly.map((r) => {
+          const s = weeklyState(c, r, w);
+          return `
+          <label class="check ${s.ok ? 'done' : ''}">
+            <input type="checkbox" data-chweek="${esc(c.id)}|${w}|${esc(r.id)}" ${s.ok ? 'checked' : ''} ${notYet ? 'disabled' : ''}>
+            <span class="box"></span><span>${esc(r.text)}${s.info ? ` <small class="muted">${s.info}</small>` : ''}</span>
+          </label>`;
+        }).join('')}
+        ${notYet ? '' : `
+        <div class="row-label">Cómo estás esta semana</div>
+        ${REVIEW.map(([k, l]) => `
+          <div class="ch-score"><span>${l}</span><div>${[1, 2, 3, 4, 5].map((v) => `<button type="button" class="chip ${wk.review?.[k] === v ? 'on' : ''}" data-chscore="${esc(c.id)}|${w}|${k}|${v}">${v}</button>`).join('')}</div></div>`).join('')}`}
+      </section>`;
+  } else if (tab === 'dias') {
+    body = `
+      <section class="ch-block">
+        <div class="card-head"><h2>Los ${c.days} días</h2></div>
+        <div class="ch-grid">
+          ${Array.from({ length: c.days }, (_, i) => {
+            const d = addDays(c.start, i);
+            const mile = MILESTONES.includes(i + 1) ? ' mile' : '';
+            if (d > t) return `<span class="future${mile}">${i + 1}</span>`;
+            const s = dayScore(c, d);
+            const lvl = s.n === s.total ? 4 : s.n >= s.total * 0.75 ? 3 : s.n >= s.total * 0.5 ? 2 : s.n > 0 ? 1 : 0;
+            return `<a class="l${lvl}${mile} ${d === date ? 'sel' : ''}" href="${link({ d })}" data-tabgo="hoy">${i + 1}</a>`;
+          }).join('')}
+        </div>
+        <p class="small muted ch-note">Más oscuro, más completo. Un día flojo no se marca en rojo.</p>
+      </section>
+      ${(c.goals || []).length ? `
+      <section class="ch-block">
+        <div class="card-head"><h2>Al terminar</h2><span class="count">llevas</span></div>
+        <div class="ch-tiles">${goalTiles(c, tot)}</div>
+      </section>` : ''}
+      ${c.note ? `<p class="small muted ch-note">${esc(c.note)}</p>` : ''}`;
+  } else if (tab === 'fotos') {
+    body = photosTab(c, t);
+  } else {
+    body = `
+      <section class="ch-block">
+        <div class="card-head ch-daynav">
+          <a class="icon-btn" href="${link({ d: addDays(date, -1) })}" ${date <= c.start || notYet ? 'style="visibility:hidden"' : ''} aria-label="Día anterior">‹</a>
+          <h2>${notYet ? 'Tus hábitos' : `Día ${dayNo(c, date)} <small class="muted">${date === t ? 'hoy' : shortDate(date)}</small>`}</h2>
+          <a class="icon-btn" href="${link({ d: addDays(date, 1) })}" ${date >= last || notYet ? 'style="visibility:hidden"' : ''} aria-label="Día siguiente">›</a>
+        </div>
+        ${notYet
+          ? `<ul class="ch-preview">${c.daily.map((r) => `<li>${esc(r.text)}</li>`).join('')}</ul>`
+          : dailyRows(c, date)}
+        ${!notYet && date !== t && !done ? `<a class="link-row" href="${link({ d: t })}">Volver a hoy ›</a>` : ''}
+      </section>`;
+  }
 
   view.innerHTML = `
-    <header class="top">
-      <a class="icon-btn" href="#/" aria-label="Volver">‹</a>
-      <div class="top-title"><h1>${esc(c.name)}</h1><p>${rangeLabel(c.start, endOf(c))}</p></div>
-      <span style="width:38px"></span>
-    </header>
-
-    <section class="card">
-      <div class="card-head">
-        <a class="icon-btn small" href="${link({ d: addDays(date, -1) })}" ${date <= c.start ? 'style="visibility:hidden"' : ''} aria-label="Día anterior">‹</a>
-        <h2>${notYet ? `Empieza el ${shortDate(c.start)}` : `Día ${dayNo(c, date)} <small class="muted">${date === t ? 'hoy' : shortDate(date)}</small>`}</h2>
-        <a class="icon-btn small" href="${link({ d: addDays(date, 1) })}" ${date >= last ? 'style="visibility:hidden"' : ''} aria-label="Día siguiente">›</a>
+    <section class="ch-hero">
+      <div class="ch-hero-top">
+        <a class="icon-btn" href="#/" aria-label="Volver">‹</a>
+        <span class="small">${rangeLabel(c.start, endOf(c))}</span>
       </div>
-      ${dailyRows(c, date)}
-    </section>
-
-    <section class="card">
-      <div class="card-head"><h2>Semana ${w}</h2><span class="count">${rangeLabel(weekRange(c, w).from, weekRange(c, w).to)}</span></div>
-      ${c.weekly.map((r) => {
-        const s = weeklyState(c, r, w);
-        return `
-        <label class="check ${s.ok ? 'done' : ''}">
-          <input type="checkbox" data-chweek="${esc(c.id)}|${w}|${esc(r.id)}" ${s.ok ? 'checked' : ''}>
-          <span class="box"></span><span>${esc(r.text)}${s.info ? ` <small class="muted">${s.info}</small>` : ''}</span>
-        </label>`;
-      }).join('')}
-      <div class="row-label">Cómo estás esta semana</div>
-      ${REVIEW.map(([k, l]) => `
-        <div class="ch-score"><span>${l}</span><div>${[1, 2, 3, 4, 5].map((v) => `<button type="button" class="chip ${wk.review?.[k] === v ? 'on' : ''}" data-chscore="${esc(c.id)}|${w}|${k}|${v}">${v}</button>`).join('')}</div></div>`).join('')}
-      <div class="row-label">Foto de la semana</div>
-      <div class="ch-photo" data-photo-id="${esc(wk.photo || '')}"></div>
-      <label class="btn ghost small">${wk.photo ? 'Cambiar foto' : 'Hacer o subir foto'}<input type="file" accept="image/*" data-chphoto="${esc(c.id)}|${w}" hidden></label>
-    </section>
-
-    ${(c.goals || []).length ? `
-    <section class="card">
-      <div class="card-head"><h2>Al terminar</h2></div>
-      <div class="ch-tiles">${goalTiles(c, tot)}</div>
-    </section>` : ''}
-
-    <section class="card">
-      <div class="card-head"><h2>Los ${c.days} días</h2></div>
-      <div class="ch-grid">
-        ${Array.from({ length: c.days }, (_, i) => {
-          const d = addDays(c.start, i);
-          if (d > t) return `<span class="future">${i + 1}</span>`;
-          const s = dayScore(c, d);
-          const lvl = s.n === s.total ? 4 : s.n >= s.total * 0.75 ? 3 : s.n >= s.total * 0.5 ? 2 : s.n > 0 ? 1 : 0;
-          return `<a class="l${lvl} ${d === date ? 'sel' : ''}" href="${link({ d })}">${i + 1}</a>`;
-        }).join('')}
+      <div class="ch-hero-title">
+        <span class="hand">The Good Habits Club</span>
+        <h1>${esc(c.name)}</h1>
+        <span class="ch-bow">${BOW}</span>
       </div>
-      ${c.note ? `<p class="small muted ch-note">${esc(c.note)}</p>` : ''}
+      <div class="ch-hero-main">
+        ${notYet
+          ? bigRing(0, 1, 'faltan', `${diffDays(c.start, t)}`)
+          : bigRing(n, c.days, 'día', `${n}`)}
+        <div class="ch-hero-stats">
+          ${notYet
+            ? `<span><b>${shortDate(c.start)}</b>empieza</span><span><b>${c.daily.length}</b>hábitos al día</span>`
+            : done
+              ? `<span><b>Completado</b>el ${shortDate(endOf(c))}</span><span><b>${c.days}</b>días</span>`
+              : `<span><b>${sc.n} de ${sc.total}</b>hábitos hoy</span><span><b>${Math.round((n / c.days) * 100)}%</b>del reto</span>`}
+        </div>
+      </div>
     </section>
+
+    ${milestonesHtml(c, t)}
+
+    ${pending ? celebrationHtml(c, pending, t) : ''}
+    ${done ? finalHtml(c, tot, MILESTONES.some((m) => m <= c.days && !c.celebrated?.[m])) : ''}
+
+    <nav class="ch-tabs" aria-label="Secciones del reto">
+      ${[['hoy', 'Hoy'], ['semana', 'Semana'], ['dias', `${c.days} días`], ['fotos', 'Fotos']].map(([k, l]) => `<button type="button" class="${tab === k ? 'on' : ''}" data-chtab="${k}">${l}</button>`).join('')}
+    </nav>
+
+    ${body}
   `;
   bindChallenges(view);
-  const ph = view.querySelector('[data-photo-id]');
-  if (ph?.dataset.photoId) photoURL(ph.dataset.photoId).then((u) => { if (u) ph.innerHTML = `<img src="${u}" alt="Foto de la semana ${w}">`; });
+  view.addEventListener('click', (e) => {
+    const tb = e.target.closest('[data-chtab]');
+    if (tb) { tab = tb.dataset.chtab; rerender(); return; }
+    if (e.target.closest('[data-tabgo]')) tab = 'hoy';
+    const cel = e.target.closest('[data-chcelebrate]');
+    if (cel) {
+      const [, m] = cel.dataset.chcelebrate.split('|');
+      c.celebrated ||= {};
+      for (const x of MILESTONES) if (x <= Number(m) && !c.celebrated[x]) c.celebrated[x] = t;
+      save(); toast(`Sticker del día ${m} guardado`); rerender(); return;
+    }
+    const v = e.target.closest('[data-chview]');
+    if (v) {
+      photoURL(v.dataset.chview).then((u) => { if (u) sheet(`<img class="photo-full" src="${u}" alt=""><button type="button" class="btn block" data-close>Cerrar</button>`); });
+    }
+  });
+  view.querySelectorAll('img[data-photo-id]').forEach((img) => {
+    photoURL(img.dataset.photoId).then((u) => { if (u) img.src = u; });
+  });
 }
 
 // Importar desde un archivo { kind: 'nereaslife-challenge', challenge: {...} }.
