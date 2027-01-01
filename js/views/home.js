@@ -7,7 +7,7 @@ import { esc, bind, rerender } from '../ui.js';
 import { habitsHtml, bindHabits } from '../habits.js';
 import { routineHtml, bindRoutine, hasRoutine } from '../routine.js';
 import { forMeCardHtml, bindForMe, hasForMe } from './forme.js';
-import { activeChallenges, challengeCardHtml, bindChallenges } from './challenge.js';
+import { activeChallenges, upcomingChallenges, challengeCardHtml, upcomingCardHtml, bindChallenges } from './challenge.js';
 import { upcoming, whenLabel } from './agenda.js';
 import { money, monthSummary, fmtMoney } from '../money.js';
 import { weekState } from '../budget.js';
@@ -158,6 +158,7 @@ export function renderHome(view) {
     </a>` : ''}
 
     ${activeChallenges(t).map((c) => challengeCardHtml(c, t)).join('')}
+    ${upcomingChallenges(t).map((c) => upcomingCardHtml(c, t)).join('')}
 
     ${hasRoutine() ? routineHtml(t) : ''}
 

@@ -18,6 +18,8 @@ export function challenges() {
 
 export const endOf = (c) => addDays(c.start, c.days - 1);
 export const activeChallenges = (date = today()) => challenges().filter((c) => date >= c.start && date <= endOf(c));
+// Retos que empiezan en los próximos 14 días.
+export const upcomingChallenges = (date = today()) => challenges().filter((c) => c.start > date && diffDays(c.start, date) <= 14);
 const dayNo = (c, date) => diffDays(date, c.start) + 1;
 const weekNo = (c, date) => Math.floor((dayNo(c, date) - 1) / 7) + 1;
 const weekRange = (c, w) => {
@@ -103,6 +105,15 @@ export function challengeCardHtml(c, date = today()) {
     </section>`;
 }
 
+export function upcomingCardHtml(c, date = today()) {
+  const n = diffDays(c.start, date);
+  return `
+    <a class="card challenge" href="#/reto?id=${esc(c.id)}">
+      <div class="card-head"><h2>${esc(c.name)}</h2><span class="link">Ver ›</span></div>
+      <p class="small muted">Empieza el ${shortDate(c.start)} | ${n === 1 ? 'mañana' : `faltan ${n} días`}</p>
+    </a>`;
+}
+
 export function bindChallenges(view) {
   view.addEventListener('change', async (e) => {
     const d = e.target.closest('[data-chday]');
@@ -186,6 +197,7 @@ export function renderChallenge(view, params) {
   if (!c) { location.hash = '#/'; return; }
   const t = today();
   const last = t > endOf(c) ? endOf(c) : t < c.start ? c.start : t;
+  const notYet = t < c.start;
   const date = params.get('d') && params.get('d') >= c.start && params.get('d') <= last ? params.get('d') : last;
   const w = weekNo(c, date);
   const wk = c.weeks?.[w] || {};
@@ -202,7 +214,7 @@ export function renderChallenge(view, params) {
     <section class="card">
       <div class="card-head">
         <a class="icon-btn small" href="${link({ d: addDays(date, -1) })}" ${date <= c.start ? 'style="visibility:hidden"' : ''} aria-label="Día anterior">‹</a>
-        <h2>Día ${dayNo(c, date)} <small class="muted">${date === t ? 'hoy' : shortDate(date)}</small></h2>
+        <h2>${notYet ? `Empieza el ${shortDate(c.start)}` : `Día ${dayNo(c, date)} <small class="muted">${date === t ? 'hoy' : shortDate(date)}</small>`}</h2>
         <a class="icon-btn small" href="${link({ d: addDays(date, 1) })}" ${date >= last ? 'style="visibility:hidden"' : ''} aria-label="Día siguiente">›</a>
       </div>
       ${dailyRows(c, date)}
