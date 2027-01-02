@@ -148,7 +148,7 @@ export function renderToday(view, params) {
 
     <section class="card">
       <h2>Movimiento</h2>
-      <div class="row-label">Gimnasio${day.exerciseMin ? ` <small>(Apple Watch: ${day.exerciseMin} min de ejercicio)</small>` : ''}</div>
+      <div class="row-label">Gimnasio</div>
       ${chips('gym.done', [{ value: 'true', label: 'He ido' }, { value: 'false', label: 'Hoy no' }], day.gym.done, { type: 'bool' })}
       <div class="gym-type ${day.gym.done === true ? '' : 'hidden'}">
         <div class="row-label">¿Qué has hecho?</div>
@@ -157,6 +157,10 @@ export function renderToday(view, params) {
       <div class="inline-field">
         <label for="steps">Pasos</label>
         <input id="steps" type="number" inputmode="numeric" min="0" class="field num wide" data-bind="steps" data-type="number" value="${day.steps ?? ''}" placeholder="8000">
+      </div>
+      <div class="inline-field">
+        <label for="exmin">Minutos de ejercicio <small>(anillo verde)</small></label>
+        <input id="exmin" type="number" inputmode="numeric" min="0" max="1440" class="field num wide" data-bind="exerciseMin" data-type="number" value="${day.exerciseMin ?? ''}" placeholder="30">
       </div>
       <div class="actions tight">
         <a class="btn small ghost" href="${shortcutURL()}">Traer de Salud</a>
