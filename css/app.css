@@ -684,6 +684,7 @@ textarea.paste { margin: 12px 0; font-size: 15px; min-height: 170px; overflow: a
 .money-breakdown-wrap summary::-webkit-details-marker { display: none; }
 .money-breakdown-wrap[open] summary { display: none; }
 .week-warn { margin-top: 8px; font-weight: 500; }
+.money-breakdown .total { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
 .money-breakdown { display: grid; gap: 6px; margin: 4px 0 12px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .money-breakdown div { display: flex; justify-content: space-between; gap: 12px; }
 .money-breakdown small { color: var(--muted); }

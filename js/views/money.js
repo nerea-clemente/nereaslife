@@ -3,15 +3,14 @@ import { today, addDays, diffDays, MONTHS } from '../dates.js';
 import { esc, sheet, toast, rerender } from '../ui.js';
 import { money, fmtMoney, monthSummary, monthTx, goalPlan, symbol, CURRENCIES, categorize, learnRule, looksLikeTransfer, looksLikeRefund, merchantKey } from '../money.js';
 import { finMonthOf, inFinMonth, periodStart, periodEnd, dateInFinMonth } from '../finmonth.js';
-import { weekState, dayToDay, taxisIn, rolloverCarry, transfersFor, setTransferDone, plannedBalance, lastRealBalance, flexibleLeftover, klarnaMonths, wishReadyAt, lastBusinessDay, shiftMonth } from '../budget.js';
+import { weekState, dayToDay, monthlyBag, taxisIn, rolloverCarry, transfersFor, setTransferDone, plannedBalance, lastRealBalance, flexibleLeftover, klarnaMonths, wishReadyAt, lastBusinessDay, shiftMonth } from '../budget.js';
 import { openReceipt } from './receipt.js';
 import { vevent, openCalendarFile } from '../ics.js';
 import { readStatement } from '../statement.js';
 import { photoURL } from '../photos.js';
 
 const TABS = [
-  { id: 'semana', name: 'Semana' },
-  { id: 'mes', name: 'Mes' },
+  { id: 'mes', name: 'Este mes' },
   { id: 'movimientos', name: 'Movimientos' },
   { id: 'ahorro', name: 'Ahorro' },
 ];
@@ -41,55 +40,49 @@ function txRow(t, catName) {
     </button>`;
 }
 
-// Nombre corto de lo que cuenta para el tope semanal.
-function weeklyLabel() {
-  const cats = money().categories.filter((c) => c.weekly).map((c) => c.name.toLowerCase());
-  return cats.length === 1 ? cats[0] : 'el día a día';
-}
-
 export function renderMoney(view, params) {
   const m = money();
   const month = params.get('m') || finMonthOf(today());
   const cur = finMonthOf(today());
   const wk = weekState();
-  const tab = TABS.find((t) => t.id === params.get('t'))?.id || (wk ? 'semana' : 'mes');
+  const tab = TABS.find((t) => t.id === params.get('t'))?.id || 'mes';
   const s = monthSummary(month);
   const catName = (id) => m.categories.find((c) => c.id === id)?.name || 'Otros';
   const link = (o) => `#/dinero?${new URLSearchParams({ m: month, t: tab, ...o })}`;
 
   let body = '';
-  if (tab === 'semana') {
+  let weekHtml = '';
+  let weekRest = '';
+  if (tab === 'mes' && month === cur) {
     if (!wk) {
-      body = `<section class="card"><h2>Tope semanal</h2><p class="muted small">Pon cuánto quieres gastar a la semana.</p><button type="button" class="btn small" data-weekly>Poner tope semanal</button></section>`;
+      weekHtml = `<section class="card"><h2>Tope semanal</h2><p class="muted small">Pon cuánto quieres gastar a la semana.</p><button type="button" class="btn small" data-weekly>Poner tope semanal</button></section>`;
     } else {
       const wtx = m.tx.filter((t) => t.type === 'gasto' && t.date >= wk.start && t.date <= wk.end && m.categories.find((c) => c.id === t.cat)?.weekly)
         .sort((a, b) => b.date.localeCompare(a.date));
       const taxiCat = m.taxiMax ? taxisIn(cur) : null;
       const change = m.reviews[shiftMonth(cur, -1)]?.change;
-      body = `
+      const sunday = new Date(`${wk.end}T12:00`).getDay() === 0;
+      weekHtml = `
         <section class="card week-hero ${wk.status}">
-          <small>Te quedan para ${esc(weeklyLabel())} hasta el cobro</small>
-          <b>${fm(wk.periodLeft)}</b>
-          <div class="progress"><i style="width:${Math.max(0, Math.min(100, Math.round((wk.periodLeft / Math.max(1, wk.periodBudget)) * 100)))}%"></i></div>
-          <p class="small">${wk.status === 'red' ? `Te has pasado ${fm(-wk.periodLeft)} en este tramo.` : `Unas ${fm(wk.perWeek)} a la semana hasta el ${dm(wk.periodEnd)}.${wk.weekOver ? ' Esta semana has gastado más, y no pasa nada: se reparte entre las que quedan.' : ''}`}</p>
-          ${(() => { const dd = dayToDay(); return dd && dd.free < wk.periodLeft ? `<p class="small week-warn">Ojo: este mes solo te quedan ${fm(Math.max(0, dd.free))} para todo el día a día, súper incluido. Mira Mes ›</p>` : ''; })()}
+          <small>Tu semana</small>
+          <b class="${wk.left < 0 ? 'neg' : ''}">${wk.left < 0 ? '−' : ''}${fm(Math.abs(wk.left))}</b>
+          <p class="small">${wk.left < 0 ? `Te has pasado ${fm(-wk.left)}: se resta de la semana que viene.` : `Te quedan hasta el ${sunday ? 'domingo' : weekday(wk.end)} ${dm(wk.end)}.`}</p>
+          <div class="progress"><i style="width:${Math.max(0, Math.min(100, Math.round((wk.left / Math.max(1, wk.budget + wk.carry)) * 100)))}%"></i></div>
           <div class="week-meta">
-            <span>Esta semana: ${fm(wk.spent)}</span>
-            <span>Tope ${fm(wk.cap)} a la semana</span>
-            <span>Tramo ${fm(wk.periodSpent)} de ${fm(wk.periodBudget)}</span>
+            <span>Gastado ${fm(wk.spent)} de ${fm(wk.budget + wk.carry)}</span>
+            ${wk.carry ? `<span>${wk.carry > 0 ? `+${fm(wk.carry)} que te sobraron` : `−${fm(-wk.carry)} de la anterior`}</span>` : ''}
           </div>
+          ${wk.suggest != null ? `<p class="small week-warn">Este mes va justo: intenta quedarte en unas ${fm(wk.suggest)} a la semana.</p>` : ''}
         </section>
-        <div class="actions money-add">
-          <label class="btn">Foto del ticket<input type="file" accept="image/*" hidden data-receipt></label>
-          <button type="button" class="btn ghost" data-new="gasto">+ Gasto</button>
-        </div>
+`;
+      weekRest = `
         ${change ? `<section class="card soft"><small class="muted">Tu cambio para este mes</small><p>${esc(change)}</p></section>` : ''}
         <section class="card">
-          <div class="card-head"><h2>Esta semana</h2>${taxiCat != null ? `<span class="count ${taxiCat > m.taxiMax ? 'neg' : ''}">Taxis del mes: ${taxiCat} de ${m.taxiMax}</span>` : ''}</div>
-          ${wtx.length ? wtx.map((t) => txRow(t, catName)).join('') : '<p class="muted small">Aún no has gastado nada esta semana.</p>'}
+          <div class="card-head"><h2>Gastos de tu semana</h2>${taxiCat != null ? `<span class="count ${taxiCat > m.taxiMax ? 'neg' : ''}">Taxis del mes: ${taxiCat} de ${m.taxiMax}</span>` : ''}</div>
+          ${wtx.length ? wtx.map((t) => txRow(t, catName)).join('') : '<p class="muted small">Aún no has gastado nada de tu semana.</p>'}
         </section>
         <section class="card">
-          <div class="card-head"><h2>Semanas hasta el cobro</h2><span class="count">Cobras el ${weekday(wk.nextPayday)} ${dm(wk.nextPayday)}</span></div>
+          <div class="card-head"><h2>Tus semanas hasta el cobro</h2><span class="count">Cobras el ${weekday(wk.nextPayday)} ${dm(wk.nextPayday)}</span></div>
           ${wk.blocks.map((b) => `
             <div class="week-row ${b.start === wk.start ? 'on' : ''} ${b.start > today() ? 'future' : ''}">
               <span>${dm(b.start)} – ${dm(b.end)}</span>
@@ -112,21 +105,27 @@ export function renderMoney(view, params) {
     const over = s.byCat.filter((c) => c.budget && c.spent > Number(c.budget) + rolloverCarry(c, month));
     const showReview = month < cur || today() >= addDays(periodEnd(month), -3);
     const groups = [
-      { title: 'Needs', note: 'Lo que hace falta', cats: s.byCat.filter((c) => c.kind === 'need') },
-      { title: 'Wants', note: 'Lo que te das', cats: s.byCat.filter((c) => c.kind === 'want') },
-      { title: 'Margen y otros', cats: s.byCat.filter((c) => c.kind !== 'need' && c.kind !== 'want') },
+      { title: 'Tu semana', note: m.weekly ? `${fm(Number(m.weekly))} a la semana` : '', cats: s.byCat.filter((c) => c.weekly) },
+      { title: 'Compras del mes', note: 'Sin tope semanal', cats: s.byCat.filter((c) => !c.weekly && c.flex && c.kind) },
+      { title: 'Fijos', note: 'Salen solos cada mes', cats: s.byCat.filter((c) => !c.weekly && !c.flex && c.kind) },
+      { title: 'Margen y otros', cats: s.byCat.filter((c) => !c.weekly && !c.kind) },
     ].filter((g) => g.cats.some((c) => c.budget || c.spent));
     const dd = dayToDay(month);
     const free = dd ? dd.free : 0;
     body = `
+      ${weekHtml}
+      <div class="actions money-add">
+        <label class="btn">Foto del ticket<input type="file" accept="image/*" hidden data-receipt></label>
+        <button type="button" class="btn ghost" data-new="gasto">+ Gasto</button>
+      </div>
+
       <section class="card">
-        <div class="money-hero">
-          <small>Te queda para el día a día</small>
-          <b class="${free < 0 ? 'neg' : ''}">${dd ? fmtMoney(free) : '—'}</b>
-        </div>
-        ${dd ? `<p class="small">${free > 0 ? `Unas ${fm(dd.perWeek)} a la semana hasta el ${dm(dd.end)}, para súper, transporte y caprichos.` : 'No te queda margen este mes.'}</p>
-        <details class="money-breakdown-wrap">
-          <summary class="link">Ver la cuenta ›</summary>
+        ${(() => { const bag = monthlyBag(month); return bag.budget ? `
+        <div class="card-head"><h2>Compras del mes</h2><span class="count">quedan ${fm(bag.left)}</span></div>
+        <div class="progress ${bag.spent > bag.budget ? 'over' : ''}"><i style="width:${Math.min(100, Math.round((bag.spent / Math.max(1, bag.budget)) * 100))}%"></i></div>
+        <p class="muted small">${fm(bag.spent)} de ${fm(bag.budget)}. ${esc(bag.cats.map((c) => c.name).join(', '))}. Sin tope semanal.</p>` : ''; })()}
+        ${dd ? `<details class="money-breakdown-wrap">
+          <summary class="link">Ver la cuenta del mes ›</summary>
           <div class="money-breakdown small">
             <div><span>${dd.realIncome ? 'Ingresos' : 'Ingresos previstos'}${!dd.realIncome && m.incomeNote ? ` <small>${esc(m.incomeNote)}</small>` : ''}</span><span>${fm(dd.income)}</span></div>
             ${dd.before ? `<div><span>Dinero de antes</span><span>+${fm(dd.before)}</span></div>` : ''}
@@ -134,14 +133,16 @@ export function renderMoney(view, params) {
             <div><span>Ahorro y botes</span><span>−${fm(dd.saved)}</span></div>
             ${dd.fixedLeft ? `<div><span>Fijos por apuntar</span><span>−${fm(dd.fixedLeft)}</span></div>` : ''}
             ${dd.owed.map((t) => `<div><span>${esc(t.cat ? (m.categories.find((c) => c.id === t.cat)?.name || t.to) : t.to)} <small>por pagar</small></span><span>−${fm(Number(t.amount))}</span></div>`).join('')}
+            <div class="total"><span>Libre para el resto del mes <small>tu semana y compras del mes</small></span><span class="${free < 0 ? 'neg' : ''}">${fmtMoney(free, { alt: false })}</span></div>
           </div>
           <button type="button" class="link" data-before>${dd.before ? 'Cambiar el dinero de antes ›' : '¿Tenías dinero del mes anterior en la cuenta? Apúntalo ›'}</button>
         </details>` : '<p class="muted small">Pon tus ingresos previstos en el presupuesto.</p>'}
         ${pendingFixed ? `<button type="button" class="btn small block" data-addfixed>Apuntar los gastos fijos de este mes (${m.fixed.length})</button>` : ''}
       </section>
 
+      ${weekRest}
+
       <div class="actions money-add">
-        <button type="button" class="btn" data-new="gasto">+ Gasto</button>
         <button type="button" class="btn ghost" data-new="ingreso">+ Ingreso</button>
       </div>
       <label class="btn ghost block upload-statement">Subir extracto del banco (PDF o CSV)<input type="file" accept=".pdf,.csv,.txt,application/pdf,text/csv" hidden data-statement></label>
@@ -178,7 +179,7 @@ export function renderMoney(view, params) {
             const limit = c.budget ? Number(c.budget) + carry : 0;
             const pct = limit ? Math.round((c.spent / limit) * 100) : null;
             const share = s.spent ? Math.round((c.spent / s.spent) * 100) : 0;
-            const notes = [c.spent ? `${share}% del gasto` : '', carry ? `${carry > 0 ? '+' : '−'}${fm(Math.abs(carry))} acumulado` : '', c.id === 'transporte' && m.taxiMax ? `taxis ${taxisIn(month)} de ${m.taxiMax}` : '', c.weekly && m.weekly ? `tope ${fm(Number(m.weekly))} a la semana` : ''].filter(Boolean);
+            const notes = [c.spent ? `${share}% del gasto` : '', carry ? `${carry > 0 ? '+' : '−'}${fm(Math.abs(carry))} acumulado` : '', c.id === 'transporte' && m.taxiMax ? `taxis ${taxisIn(month)} de ${m.taxiMax}` : '', !c.flex && c.kind ? (c.kind === 'need' ? 'need' : 'want') : ''].filter(Boolean);
             return `
             <div class="cat-row">
               <div class="cat-top"><span>${esc(c.name)}${notes.length ? ` <small>${notes.join(' | ')}</small>` : ''}</span><span class="${pct > 100 ? 'neg' : ''}">${fm(c.spent)}${limit ? ` <small>/ ${fm(limit)}</small>` : ''}</span></div>
@@ -293,11 +294,11 @@ export function renderMoney(view, params) {
         </section>` : ''}`;
   }
 
-  const monthNav = tab !== 'semana';
+  const monthNav = true;
   view.innerHTML = `
     <header class="top">
       ${monthNav ? `<a class="icon-btn" href="${link({ m: shiftMonth(month, -1) })}" aria-label="Mes anterior">‹</a>` : '<span class="icon-btn ghost-btn"></span>'}
-      <div class="top-title"><h1>Dinero</h1><p>${tab === 'semana' && wk ? `Semana del ${dm(wk.start)}` : `${monthName(month)} | ${dm(periodStart(month))} – ${dm(periodEnd(month))}`}</p></div>
+      <div class="top-title"><h1>Dinero</h1><p>${monthName(month)} | ${dm(periodStart(month))} – ${dm(periodEnd(month))}</p></div>
       ${monthNav ? `<a class="icon-btn" href="${link({ m: shiftMonth(month, 1) })}" aria-label="Mes siguiente">›</a>` : '<span class="icon-btn ghost-btn"></span>'}
     </header>
     <nav class="segmented">${TABS.map((t) => `<a class="${t.id === tab ? 'on' : ''}" href="#/dinero?m=${month}&t=${t.id}">${t.name}</a>`).join('')}</nav>

@@ -1,6 +1,6 @@
 // Tope semanal, día de cobro, transferencias del mes, botes y sugerencias.
 import { money, monthSummary } from './money.js';
-import { today, addDays, diffDays } from './dates.js';
+import { today, addDays, diffDays, mondayOf } from './dates.js';
 import { shiftMonth, lastBusinessDay, periodStart, periodEnd, finMonthOf, inFinMonth } from './finmonth.js';
 
 export { shiftMonth, lastBusinessDay } from './finmonth.js';
@@ -19,8 +19,9 @@ export function weeklySpent(from, to) {
     .reduce((a, t) => a + t.amount, 0);
 }
 
-// Semanas de 7 días desde el cobro. Lo que sobra o falta pasa a la semana siguiente
-// y todo vuelve a cero con el siguiente cobro.
+// Tu semana: de lunes a domingo, con el tope semanal. La primera y la última semana del mes de
+// dinero se reparten por días. Lo que sobra o falta pasa a la semana siguiente, y todo vuelve
+// a cero con el siguiente cobro. Las compras del mes (categorías sin tope semanal) van aparte.
 export function weekState(date = today()) {
   const m = money();
   const cap = Number(m.weekly) || 0;
@@ -30,25 +31,42 @@ export function weekState(date = today()) {
   const end = addDays(next, -1);
   const blocks = [];
   let carry = 0;
-  for (let s = start; s <= end; s = addDays(s, 7)) {
-    const e = addDays(s, 6) < end ? addDays(s, 6) : end;
+  for (let s = start; s <= end;) {
+    const sunday = addDays(mondayOf(s), 6);
+    const e = sunday < end ? sunday : end;
     const days = diffDays(e, s) + 1;
     const budget = Math.round((cap * days) / 7);
     const spent = weeklySpent(s, e);
     const b = { start: s, end: e, days, budget, carry, spent, left: budget + carry - spent };
     blocks.push(b);
     carry = b.left;
+    s = addDays(e, 1);
   }
   const cur = blocks.find((b) => date >= b.start && date <= b.end) || blocks[blocks.length - 1];
-  // Se mira el tramo entero hasta el cobro: una semana con más gasto (la compra grande de
-  // principio de mes) no es un fallo mientras el total del tramo cuadre.
-  const periodBudget = blocks.reduce((a, b) => a + b.budget, 0);
-  const periodSpent = blocks.reduce((a, b) => a + b.spent, 0);
-  const periodLeft = periodBudget - periodSpent;
+  const avail = cur.budget + cur.carry;
+  const status = cur.left < 0 ? 'red' : avail > 0 && cur.left / avail < 0.25 ? 'amber' : 'green';
+  // Compras del mes que quedan, y si el dinero del mes llega para las semanas que faltan.
+  const month = finMonthOf(date);
+  const monthly = monthlyBag(month);
+  const dd = dayToDay(month);
+  const weeksNeed = Math.max(0, cur.left) + blocks.filter((b) => b.start > date).reduce((a, b) => a + b.budget, 0);
   const daysLeft = Math.max(1, diffDays(end, date) + 1);
-  const perWeek = Math.max(0, Math.round((periodLeft / daysLeft) * 7));
-  const status = periodLeft < 0 ? 'red' : periodLeft < periodBudget * 0.2 ? 'amber' : 'green';
-  return { ...cur, status, blocks, payday: start, nextPayday: next, cap, periodBudget, periodSpent, periodLeft, perWeek, periodEnd: end, weekOver: cur.left < 0 };
+  const suggest = dd && dd.free < monthly.left + weeksNeed ? Math.max(0, Math.round(((dd.free - monthly.left) / daysLeft) * 7)) : null;
+  return { ...cur, status, blocks, payday: start, nextPayday: next, cap, periodEnd: end, monthly, suggest };
+}
+
+// Bolsa de compras del mes: categorías del día a día sin tope semanal (compra mensual de
+// básicos, transporte, ropa, regalos). El margen va aparte.
+export function monthlyBag(month) {
+  const m = money();
+  const cats = m.categories.filter((c) => c.flex && !c.weekly && c.kind && c.budget);
+  const ids = new Set(cats.map((c) => c.id));
+  const spentBy = {};
+  for (const t of m.tx) if (t.type === 'gasto' && ids.has(t.cat) && inFinMonth(t.date, month)) spentBy[t.cat] = (spentBy[t.cat] || 0) + t.amount;
+  const budget = cats.reduce((a, c) => a + Number(c.budget) + rolloverCarry(c, month), 0);
+  const spent = Object.values(spentBy).reduce((a, x) => a + x, 0);
+  const left = cats.reduce((a, c) => a + Math.max(0, Number(c.budget) + rolloverCarry(c, month) - (spentBy[c.id] || 0)), 0);
+  return { cats, budget, spent, left };
 }
 
 export function taxisIn(month) {
