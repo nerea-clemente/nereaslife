@@ -1,5 +1,5 @@
 // Tope semanal, día de cobro, transferencias del mes, botes y sugerencias.
-import { money } from './money.js';
+import { money, monthSummary } from './money.js';
 import { today, addDays, diffDays } from './dates.js';
 import { shiftMonth, lastBusinessDay, periodStart, periodEnd, finMonthOf, inFinMonth } from './finmonth.js';
 
@@ -144,3 +144,21 @@ export function klarnaMonths(date = today()) {
 
 export const WISH_HOURS = 48;
 export const wishReadyAt = (w) => new Date(new Date(w.added).getTime() + WISH_HOURS * 3600e3);
+
+// Lo que queda de verdad para el día a día del mes: ingresos y dinero de antes, menos lo que
+// ya ha salido y lo que aún falta (fijos sin apuntar, y ahorro o máster sin pasar). Pasar
+// dinero entre tus cuentas para pagar los fijos no cuenta: los fijos ya se restan.
+export function dayToDay(month = finMonthOf(today())) {
+  const m = money();
+  const s = monthSummary(month);
+  const income = s.income || Number(m.income) || 0;
+  if (!income) return null;
+  const before = Number(m.startBalance?.[month]) || 0;
+  const fixedLeft = m.fixed.length && !m.fixedAdded?.[month] ? m.fixed.reduce((a, f) => a + (Number(f.amount) || 0), 0) : 0;
+  const owed = transfersFor(month).filter((t) => !t.done && (t.goal || t.cat));
+  const free = income + before - s.spent - s.saved - fixedLeft - owed.reduce((a, t) => a + (Number(t.amount) || 0), 0);
+  const end = periodEnd(month);
+  const from = today() > periodStart(month) ? today() : periodStart(month);
+  const days = Math.max(1, diffDays(end, from) + 1);
+  return { income, realIncome: !!s.income, before, spent: s.spent, saved: s.saved, fixedLeft, owed, free, end, perWeek: Math.max(0, Math.round((free / days) * 7)) };
+}

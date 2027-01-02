@@ -3,7 +3,7 @@ import { today, addDays, diffDays, MONTHS } from '../dates.js';
 import { esc, sheet, toast, rerender } from '../ui.js';
 import { money, fmtMoney, monthSummary, monthTx, goalPlan, symbol, CURRENCIES, categorize, learnRule, looksLikeTransfer, looksLikeRefund, merchantKey } from '../money.js';
 import { finMonthOf, inFinMonth, periodStart, periodEnd, dateInFinMonth } from '../finmonth.js';
-import { weekState, taxisIn, rolloverCarry, transfersFor, setTransferDone, plannedBalance, lastRealBalance, flexibleLeftover, klarnaMonths, wishReadyAt, lastBusinessDay, shiftMonth } from '../budget.js';
+import { weekState, dayToDay, taxisIn, rolloverCarry, transfersFor, setTransferDone, plannedBalance, lastRealBalance, flexibleLeftover, klarnaMonths, wishReadyAt, lastBusinessDay, shiftMonth } from '../budget.js';
 import { openReceipt } from './receipt.js';
 import { vevent, openCalendarFile } from '../ics.js';
 import { readStatement } from '../statement.js';
@@ -72,6 +72,7 @@ export function renderMoney(view, params) {
           <b>${fm(wk.periodLeft)}</b>
           <div class="progress"><i style="width:${Math.max(0, Math.min(100, Math.round((wk.periodLeft / Math.max(1, wk.periodBudget)) * 100)))}%"></i></div>
           <p class="small">${wk.status === 'red' ? `Te has pasado ${fm(-wk.periodLeft)} en este tramo.` : `Unas ${fm(wk.perWeek)} a la semana hasta el ${dm(wk.periodEnd)}.${wk.weekOver ? ' Esta semana has gastado más, y no pasa nada: se reparte entre las que quedan.' : ''}`}</p>
+          ${(() => { const dd = dayToDay(); return dd && dd.free < wk.periodLeft ? `<p class="small week-warn">Ojo: este mes solo te quedan ${fm(Math.max(0, dd.free))} para todo el día a día, súper incluido. Mira Mes ›</p>` : ''; })()}
           <div class="week-meta">
             <span>Esta semana: ${fm(wk.spent)}</span>
             <span>Tope ${fm(wk.cap)} a la semana</span>
@@ -115,36 +116,27 @@ export function renderMoney(view, params) {
       { title: 'Wants', note: 'Lo que te das', cats: s.byCat.filter((c) => c.kind === 'want') },
       { title: 'Margen y otros', cats: s.byCat.filter((c) => c.kind !== 'need' && c.kind !== 'want') },
     ].filter((g) => g.cats.some((c) => c.budget || c.spent));
-    // Lo que queda de verdad para el día a día: ingresos y dinero de antes, menos lo que ya
-    // ha salido y lo que aún falta por salir (fijos sin apuntar, y ahorro o máster sin pasar).
-    // Pasar dinero entre tus cuentas para pagar los fijos no cuenta: los fijos ya se restan.
-    const before = Number(m.startBalance?.[month]) || 0;
-    const fixedLeft = pendingFixed ? m.fixed.reduce((a, f) => a + (Number(f.amount) || 0), 0) : 0;
-    const owed = trs.filter((t) => !t.done && (t.goal || t.cat));
-    const trLeft = owed.reduce((a, t) => a + (Number(t.amount) || 0), 0);
-    const free = income + before - s.spent - s.saved - fixedLeft - trLeft;
-    const flexCats = s.byCat.filter((c) => c.flex && c.budget);
-    const planLeft = flexCats.reduce((a, c) => a + Math.max(0, Number(c.budget) + rolloverCarry(c, month) - c.spent), 0);
-    const short = planLeft - free;
+    const dd = dayToDay(month);
+    const free = dd ? dd.free : 0;
     body = `
       <section class="card">
         <div class="money-hero">
           <small>Te queda para el día a día</small>
-          <b class="${free < 0 ? 'neg' : ''}">${income ? fmtMoney(free) : '—'}</b>
+          <b class="${free < 0 ? 'neg' : ''}">${dd ? fmtMoney(free) : '—'}</b>
         </div>
-        ${income ? `<div class="money-breakdown small">
-          <div><span>${s.income ? 'Ingresos' : 'Ingresos previstos'}${!s.income && m.incomeNote ? ` <small>${esc(m.incomeNote)}</small>` : ''}</span><span>${fm(income)}</span></div>
-          ${before ? `<div><span>Dinero de antes</span><span>+${fm(before)}</span></div>` : ''}
-          <div><span>Ya gastado</span><span>−${fm(s.spent)}</span></div>
-          <div><span>Ahorro y botes</span><span>−${fm(s.saved)}</span></div>
-          ${fixedLeft ? `<div><span>Fijos por apuntar</span><span>−${fm(fixedLeft)}</span></div>` : ''}
-          ${owed.map((t) => `<div><span>${esc(t.cat ? (m.categories.find((c) => c.id === t.cat)?.name || t.to) : t.to)} <small>por pagar</small></span><span>−${fm(Number(t.amount))}</span></div>`).join('')}
-        </div>
-        <p class="muted small">${planLeft ? (short > 0
-          ? `Tu plan para lo que queda del mes (súper, transporte, wants y margen) son ${fm(planLeft)}: te faltan ${fm(short)}.`
-          : `Tu plan para lo que queda del mes (súper, transporte, wants y margen) son ${fm(planLeft)}, y te sobran ${fm(-short)}.`) : ''}
-          ${s.saved ? ` Ahorras el ${Math.round((s.saved / income) * 100)}% de tus ingresos.` : ''}</p>
-        <button type="button" class="link" data-before>${before ? 'Cambiar el dinero de antes ›' : '¿Tenías dinero del mes anterior en la cuenta? Apúntalo ›'}</button>` : '<p class="muted small">Pon tus ingresos previstos en el presupuesto.</p>'}
+        ${dd ? `<p class="small">${free > 0 ? `Unas ${fm(dd.perWeek)} a la semana hasta el ${dm(dd.end)}, para súper, transporte y caprichos.` : 'No te queda margen este mes.'}</p>
+        <details class="money-breakdown-wrap">
+          <summary class="link">Ver la cuenta ›</summary>
+          <div class="money-breakdown small">
+            <div><span>${dd.realIncome ? 'Ingresos' : 'Ingresos previstos'}${!dd.realIncome && m.incomeNote ? ` <small>${esc(m.incomeNote)}</small>` : ''}</span><span>${fm(dd.income)}</span></div>
+            ${dd.before ? `<div><span>Dinero de antes</span><span>+${fm(dd.before)}</span></div>` : ''}
+            <div><span>Ya gastado <small>fijos incluidos</small></span><span>−${fm(dd.spent)}</span></div>
+            <div><span>Ahorro y botes</span><span>−${fm(dd.saved)}</span></div>
+            ${dd.fixedLeft ? `<div><span>Fijos por apuntar</span><span>−${fm(dd.fixedLeft)}</span></div>` : ''}
+            ${dd.owed.map((t) => `<div><span>${esc(t.cat ? (m.categories.find((c) => c.id === t.cat)?.name || t.to) : t.to)} <small>por pagar</small></span><span>−${fm(Number(t.amount))}</span></div>`).join('')}
+          </div>
+          <button type="button" class="link" data-before>${dd.before ? 'Cambiar el dinero de antes ›' : '¿Tenías dinero del mes anterior en la cuenta? Apúntalo ›'}</button>
+        </details>` : '<p class="muted small">Pon tus ingresos previstos en el presupuesto.</p>'}
         ${pendingFixed ? `<button type="button" class="btn small block" data-addfixed>Apuntar los gastos fijos de este mes (${m.fixed.length})</button>` : ''}
       </section>
 
