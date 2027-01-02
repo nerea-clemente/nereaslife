@@ -101,7 +101,6 @@ export function renderMoney(view, params) {
 
   if (tab === 'mes') {
     const income = s.income || Number(m.income) || 0;
-    const free = income - s.spent - s.saved;
     const pendingFixed = m.fixed.length && !m.fixedAdded[month];
     const trs = transfersFor(month);
     const prev1 = shiftMonth(month, -1);
@@ -112,22 +111,40 @@ export function renderMoney(view, params) {
     const over = s.byCat.filter((c) => c.budget && c.spent > Number(c.budget) + rolloverCarry(c, month));
     const showReview = month < cur || today() >= addDays(periodEnd(month), -3);
     const groups = [
-      { title: 'Needs de cada semana', note: m.weekly ? `Tope de ${fm(Number(m.weekly))} a la semana` : '', cats: s.byCat.filter((c) => c.weekly) },
-      { title: 'Wants del mes', note: 'Sin tope semanal', cats: s.byCat.filter((c) => !c.weekly && c.want) },
-      { title: 'Fijos y resto', cats: s.byCat.filter((c) => !c.weekly && !c.want) },
+      { title: 'Needs', note: 'Lo que hace falta', cats: s.byCat.filter((c) => c.kind === 'need') },
+      { title: 'Wants', note: 'Lo que te das', cats: s.byCat.filter((c) => c.kind === 'want') },
+      { title: 'Margen y otros', cats: s.byCat.filter((c) => c.kind !== 'need' && c.kind !== 'want') },
     ].filter((g) => g.cats.some((c) => c.budget || c.spent));
+    // Lo que queda de verdad para el día a día: ingresos y dinero de antes, menos lo que ya
+    // ha salido y lo que aún falta por salir (fijos sin apuntar, y ahorro o máster sin pasar).
+    // Pasar dinero entre tus cuentas para pagar los fijos no cuenta: los fijos ya se restan.
+    const before = Number(m.startBalance?.[month]) || 0;
+    const fixedLeft = pendingFixed ? m.fixed.reduce((a, f) => a + (Number(f.amount) || 0), 0) : 0;
+    const owed = trs.filter((t) => !t.done && (t.goal || t.cat));
+    const trLeft = owed.reduce((a, t) => a + (Number(t.amount) || 0), 0);
+    const free = income + before - s.spent - s.saved - fixedLeft - trLeft;
+    const flexCats = s.byCat.filter((c) => c.flex && c.budget);
+    const planLeft = flexCats.reduce((a, c) => a + Math.max(0, Number(c.budget) + rolloverCarry(c, month) - c.spent), 0);
+    const short = planLeft - free;
     body = `
       <section class="card">
         <div class="money-hero">
-          <small>Te queda este mes</small>
+          <small>Te queda para el día a día</small>
           <b class="${free < 0 ? 'neg' : ''}">${income ? fmtMoney(free) : '—'}</b>
         </div>
-        <div class="stats money-stats">
-          <div><b>${fm(income)}</b><small>${s.income ? 'ingresos' : m.income ? 'ingresos previstos' : 'ingresos'}</small></div>
-          <div><b>${fm(s.spent)}</b><small>gastado</small></div>
-          <div><b>${fm(s.saved)}</b><small>ahorrado</small></div>
+        ${income ? `<div class="money-breakdown small">
+          <div><span>${s.income ? 'Ingresos' : 'Ingresos previstos'}${!s.income && m.incomeNote ? ` <small>${esc(m.incomeNote)}</small>` : ''}</span><span>${fm(income)}</span></div>
+          ${before ? `<div><span>Dinero de antes</span><span>+${fm(before)}</span></div>` : ''}
+          <div><span>Ya gastado</span><span>−${fm(s.spent)}</span></div>
+          <div><span>Ahorro y botes</span><span>−${fm(s.saved)}</span></div>
+          ${fixedLeft ? `<div><span>Fijos por apuntar</span><span>−${fm(fixedLeft)}</span></div>` : ''}
+          ${owed.map((t) => `<div><span>${esc(t.cat ? (m.categories.find((c) => c.id === t.cat)?.name || t.to) : t.to)} <small>por pagar</small></span><span>−${fm(Number(t.amount))}</span></div>`).join('')}
         </div>
-        ${income ? `<p class="muted small">Ahorras el ${Math.round((s.saved / income) * 100)}% de tus ingresos este mes.</p>` : '<p class="muted small">Pon tus ingresos previstos en el presupuesto.</p>'}
+        <p class="muted small">${planLeft ? (short > 0
+          ? `Tu plan para lo que queda del mes (súper, transporte, wants y margen) son ${fm(planLeft)}: te faltan ${fm(short)}.`
+          : `Tu plan para lo que queda del mes (súper, transporte, wants y margen) son ${fm(planLeft)}, y te sobran ${fm(-short)}.`) : ''}
+          ${s.saved ? ` Ahorras el ${Math.round((s.saved / income) * 100)}% de tus ingresos.` : ''}</p>
+        <button type="button" class="link" data-before>${before ? 'Cambiar el dinero de antes ›' : '¿Tenías dinero del mes anterior en la cuenta? Apúntalo ›'}</button>` : '<p class="muted small">Pon tus ingresos previstos en el presupuesto.</p>'}
         ${pendingFixed ? `<button type="button" class="btn small block" data-addfixed>Apuntar los gastos fijos de este mes (${m.fixed.length})</button>` : ''}
       </section>
 
@@ -169,7 +186,7 @@ export function renderMoney(view, params) {
             const limit = c.budget ? Number(c.budget) + carry : 0;
             const pct = limit ? Math.round((c.spent / limit) * 100) : null;
             const share = s.spent ? Math.round((c.spent / s.spent) * 100) : 0;
-            const notes = [c.spent ? `${share}% del gasto` : '', carry ? `${carry > 0 ? '+' : '−'}${fm(Math.abs(carry))} acumulado` : '', c.id === 'transporte' && m.taxiMax ? `taxis ${taxisIn(month)} de ${m.taxiMax}` : ''].filter(Boolean);
+            const notes = [c.spent ? `${share}% del gasto` : '', carry ? `${carry > 0 ? '+' : '−'}${fm(Math.abs(carry))} acumulado` : '', c.id === 'transporte' && m.taxiMax ? `taxis ${taxisIn(month)} de ${m.taxiMax}` : '', c.weekly && m.weekly ? `tope ${fm(Number(m.weekly))} a la semana` : ''].filter(Boolean);
             return `
             <div class="cat-row">
               <div class="cat-top"><span>${esc(c.name)}${notes.length ? ` <small>${notes.join(' | ')}</small>` : ''}</span><span class="${pct > 100 ? 'neg' : ''}">${fm(c.spent)}${limit ? ` <small>/ ${fm(limit)}</small>` : ''}</span></div>
@@ -304,6 +321,7 @@ export function renderMoney(view, params) {
     const tx = t.closest('[data-tx]');
     if (tx) return openTx(m.tx.find((x) => x.id === tx.dataset.tx), null, month);
     if (t.closest('[data-budget]')) return openBudget();
+    if (t.closest('[data-before]')) return openBefore(month);
     if (t.closest('[data-fixed]')) return openFixed();
     if (t.closest('[data-currency]')) return openCurrency();
     if (t.closest('[data-weekly]')) return openWeekly();
@@ -578,6 +596,7 @@ function openBudget() {
       m.categories[Number(inp.dataset.cbudget)].budget = inp.value.trim() && v > 0 ? v : null;
     });
     const inc = parseAmount(node.querySelector('[data-income]').value);
+    if (inc !== Number(m.income)) delete m.incomeNote;
     m.income = inc > 0 ? inc : null;
   };
   node.addEventListener('click', (e) => {
@@ -747,6 +766,22 @@ function openContrib(goalId, withdraw, month, existing = null) {
       m.tx = m.tx.filter((x) => x.id !== existing.id);
       save(); close(); rerender();
     }
+  });
+}
+
+function openBefore(month) {
+  const m = money();
+  const { node, close } = sheet(`
+    <h2>Dinero de antes</h2>
+    <p class="muted small">Lo que te quedaba en la cuenta justo antes de cobrar, sin contar el ahorro ni los botes. Se suma a lo que tienes este mes.</p>
+    <div class="amount-field"><input type="text" inputmode="decimal" class="field" data-amount value="${m.startBalance?.[month] ?? ''}" placeholder="0"><span>${symbol()}</span></div>
+    <div class="actions" style="margin-top:16px"><button type="button" class="btn" data-save>Guardar</button></div>`);
+  node.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-save]')) return;
+    const a = parseAmount(node.querySelector('[data-amount]').value);
+    m.startBalance ||= {};
+    if (a) m.startBalance[month] = a; else delete m.startBalance[month];
+    save(); close(); rerender();
   });
 }
 

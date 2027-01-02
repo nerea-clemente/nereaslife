@@ -8,6 +8,7 @@ import { esc, bind, toast, shareFile, rerender } from '../ui.js';
 import { allPhotos, putPhoto, blobToDataURL } from '../photos.js';
 import { isThumbKey } from '../memories.js';
 import { vevent, openCalendarFile } from '../ics.js';
+import { finMonthOf, inFinMonth } from '../finmonth.js';
 import { money } from '../money.js';
 
 
@@ -242,8 +243,9 @@ export function renderSettings(view) {
         const hasTx = m.tx.length > 0;
         if (!confirm(`Esto pone tu presupuesto${hasTx ? '. Tus movimientos ya apuntados se quedan' : ''}. ¿Seguimos?`)) { input.value = ''; return; }
         const d = data.money || {};
-        for (const k of ['currency', 'alt', 'altRate', 'income', 'weekly', 'taxiMax', 'since', 'stores', 'transferWords', 'holidays', 'klarnaFreeSince']) if (d[k] !== undefined) m[k] = d[k];
+        for (const k of ['currency', 'alt', 'altRate', 'income', 'incomeNote', 'weekly', 'taxiMax', 'since', 'stores', 'transferWords', 'holidays', 'klarnaFreeSince']) if (d[k] !== undefined) m[k] = d[k];
         delete m.businessName;
+        if (d.startBalance) m.startBalance = { ...(m.startBalance || {}), ...d.startBalance };
         for (const id of data.remove?.transfers || []) {
           m.transfers = (m.transfers || []).filter((t) => t.id !== id);
           for (const done of Object.values(m.transfersDone || {})) delete done[id];
@@ -261,7 +263,17 @@ export function renderSettings(view) {
           const keep = m.categories.filter((c) => !d.categories.some((n) => n.id === c.id) && m.tx.some((t) => t.cat === c.id));
           m.categories = [...d.categories, ...keep];
         }
-        if (d.fixed) m.fixed = d.fixed;
+        if (d.fixed) {
+          m.fixed = d.fixed;
+          // Los fijos ya apuntados pasan a su categoría nueva, y los de este mes toman el importe nuevo.
+          const fixedCats = new Set(d.fixed.map((f) => f.cat));
+          for (const t of m.tx) {
+            const f = d.fixed.find((x) => x.name === t.note);
+            if (!f || t.type !== 'gasto' || !(fixedCats.has(t.cat) || t.cat === 'fijos')) continue;
+            t.cat = f.cat;
+            if (inFinMonth(t.date, finMonthOf(today())) && Number(f.amount)) t.amount = Number(f.amount);
+          }
+        }
         if (d.rules) m.rules = { ...(m.rules || {}), ...d.rules };
         // Si ya se importó antes, se actualiza en vez de duplicarse.
         for (const g of d.goals || []) {

@@ -680,6 +680,10 @@ textarea.paste { margin: 12px 0; font-size: 15px; min-height: 170px; overflow: a
 .mini-stats.three { grid-template-columns: repeat(3, 1fr); }
 .mini-stats.three b { font-size: 18px; }
 .money-stats b { font-size: 17px; white-space: nowrap; }
+.money-breakdown { display: grid; gap: 6px; margin: 4px 0 12px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.money-breakdown div { display: flex; justify-content: space-between; gap: 12px; }
+.money-breakdown small { color: var(--muted); }
+.money-breakdown span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* Importar extracto */
 .upload-statement { margin: -4px 0 16px; font-size: 14px; }

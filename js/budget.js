@@ -124,10 +124,10 @@ export function lastRealBalance(goal) {
   return entries.length ? { month: entries[entries.length - 1][0], value: entries[entries.length - 1][1] } : null;
 }
 
-// Lo que sobró del día a día en un mes (needs semanales y wants del mes, menos lo gastado).
+// Lo que sobró del día a día en un mes (súper, transporte, wants del día a día y margen, menos lo gastado).
 export function flexibleLeftover(month) {
   const m = money();
-  const cats = m.categories.filter((c) => (c.weekly || c.want) && c.budget);
+  const cats = m.categories.filter((c) => (c.weekly || c.flex) && c.budget);
   const budget = cats.reduce((a, c) => a + Number(c.budget), 0);
   const ids = new Set(cats.map((c) => c.id));
   const spent = m.tx.filter((t) => t.type === 'gasto' && ids.has(t.cat) && inFinMonth(t.date, month)).reduce((a, t) => a + t.amount, 0);
