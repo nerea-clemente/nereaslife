@@ -363,7 +363,7 @@ function openLog(kind, t) {
 // ---------- Dibujos ----------
 
 const SUN = '<svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="8" class="fill-butter"/><path d="M23 5 V10 M23 36 V41 M5 23 H10 M36 23 H41 M10 10 L13 13 M33 33 L36 36 M36 10 L33 13 M13 33 L10 36"/></svg>';
-const STEPS = '<svg viewBox="0 0 28 28" aria-hidden="true"><ellipse cx="9" cy="10" rx="4" ry="6"/><ellipse cx="19" cy="17" rx="4" ry="6"/></svg>';
+const STEPS = '<svg viewBox="0 0 56 56" aria-hidden="true"><path d="M14 30 C12 22 14 14 20 14 C26 14 27 22 25 30 C24 35 16 35 14 30 Z M16 39 C17 43 23 43 24 39"/><path d="M32 22 C30 14 32 8 38 8 C44 8 45 14 43 22 C42 27 34 27 32 22 Z M34 31 C35 35 41 35 42 31"/></svg>';
 const DROP = '<svg viewBox="0 0 22 24" aria-hidden="true"><path d="M11 2 C6 9 3 13 3 16 C3 20 7 22 11 22 C15 22 19 20 19 16 C19 13 16 9 11 2 Z"/></svg>';
 const DUMBBELL = '<svg viewBox="0 0 56 56" aria-hidden="true"><path d="M6 28 H12 M44 28 H50 M20 28 H36"/><rect x="12" y="18" width="8" height="20" rx="2"/><rect x="36" y="18" width="8" height="20" rx="2"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3 C10 4 6 9 7 15 C8 20 14 22 19 19 C13 19 10 13 12 8 C13 6 15 4 17 3 Z"/></svg>';

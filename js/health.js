@@ -4,11 +4,13 @@
 //   entrenos 1
 //   tipo Fuerza tradicional
 //   sueño 26100
+//   ejercicio 42   (minutos de ejercicio del Apple Watch; no marca el entreno, solo lo enseña)
 // El sueño puede llegar en horas, minutos o segundos (según el iPhone), o como "7 h 15 min".
 // Si solo llega un número, son pasos.
 
 import { getDay, save } from './store.js';
-import { toast } from './ui.js';
+import { toast, sheet, rerender } from './ui.js';
+import { GYM_TYPES } from './views/today.js';
 
 export const SHORTCUT = 'Salud Nereas';
 export const shortcutURL = () => `shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUT)}`;
@@ -29,7 +31,7 @@ const num = (s) => {
 export function parseHealth(txt) {
   const text = String(txt || '').trim();
   if (!text) return null;
-  const labelled = /pasos|entrenos|sue(ñ|n)o|sleep/i.test(text);
+  const labelled = /pasos|entrenos|ejercicio|sue(ñ|n)o|sleep/i.test(text);
   if (!labelled) {
     const n = num(text);
     return n && n <= 200000 ? { steps: n } : null;
@@ -39,6 +41,8 @@ export function parseHealth(txt) {
   if (steps) { const n = num(steps[1].split('\n')[0]); if (n != null && n <= 200000) out.steps = n; }
   const count = text.match(/entrenos\D*?(\d+)/i);
   if (count) out.workouts = Number(count[1]);
+  const ex = text.match(/ejercicio[ \t:]*([\d.,]+)/i);
+  if (ex) { const m = Math.round(Number(ex[1].replace(',', '.'))); if (m >= 0 && m <= 1440) out.exercise = m; }
   const sleep = text.match(/(?:sue(?:ñ|n)o|sleep)[ \t:]*([^\n]*)/i);
   if (sleep) { const h = sleepHours(sleep[1]); if (h) out.sleep = h; }
   const kind = text.match(/tipo([\s\S]*?)(?:\n\s*(?:sue(?:ñ|n)o|sleep)|$)/i);
@@ -78,12 +82,35 @@ export async function pasteHealth(date) {
     if (h.type && !day.gym.type) day.gym.type = h.type;
     said.push(h.workouts === 1 ? `entreno${h.type ? ` de ${h.type.toLowerCase()}` : ''}` : `${h.workouts} entrenos`);
   }
+  if (h.exercise != null) {
+    day.exerciseMin = h.exercise;
+    if (h.exercise) said.push(`${h.exercise} min de ejercicio`);
+  }
   if (h.sleep) {
     day.sleep ||= { hours: null, quality: null };
     day.sleep.hours = h.sleep;
     said.push(`${String(h.sleep).replace('.', ',')} h de sueño`);
   }
   save();
+  if (h.exercise && !h.workouts && day.gym?.done == null) { setTimeout(() => askWorkout(date, h.exercise), 350); return true; }
   toast(said.length ? `Guardado: ${said.length > 1 ? `${said.slice(0, -1).join(', ')} y ${said.at(-1)}` : said[0]}` : 'Nada nuevo');
   return true;
+}
+
+// El reloj no dice si era un entreno: se pregunta, con un toque.
+function askWorkout(date, minutes) {
+  const { node, close } = sheet(`
+    <span class="hand">Apple Watch</span>
+    <h2>${minutes} min de ejercicio hoy</h2>
+    <p class="muted small">¿Ha sido un entreno?</p>
+    <div class="chips">${GYM_TYPES.map((g) => `<button type="button" class="chip" data-gt="${g}">${g}</button>`).join('')}</div>
+    <div class="actions" style="margin-top:16px"><button type="button" class="btn ghost" data-gt="">No, solo me he movido</button></div>`);
+  node.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-gt]');
+    if (!b) return;
+    const day = getDay(date);
+    day.gym ||= { done: null, type: null };
+    if (b.dataset.gt) { day.gym.done = true; day.gym.type = b.dataset.gt; }
+    save(); close(); rerender();
+  });
 }
