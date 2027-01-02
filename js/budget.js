@@ -11,7 +11,7 @@ export const nextPayday = (date) => lastBusinessDay(finMonthOf(date));
 
 const isTaxi = (t) => t.taxi || /\b(taxi|taxa|dantaxi|uber(?! ?eats)|bolt|viggo|cabify)\b/i.test(t.note || '');
 
-// Gasto que cuenta para el tope semanal: categorías marcadas como "del día a día".
+// Gasto que cuenta para el tope semanal: las categorías marcadas (higiene, comida y limpieza).
 export function weeklySpent(from, to) {
   const m = money();
   const cats = new Set(m.categories.filter((c) => c.weekly).map((c) => c.id));
@@ -40,9 +40,15 @@ export function weekState(date = today()) {
     carry = b.left;
   }
   const cur = blocks.find((b) => date >= b.start && date <= b.end) || blocks[blocks.length - 1];
-  const avail = cur.budget + cur.carry;
-  const status = cur.left < 0 ? 'red' : avail > 0 && cur.left / avail < 0.25 ? 'amber' : 'green';
-  return { ...cur, status, blocks, payday: start, nextPayday: next, cap };
+  // Se mira el tramo entero hasta el cobro: una semana con más gasto (la compra grande de
+  // principio de mes) no es un fallo mientras el total del tramo cuadre.
+  const periodBudget = blocks.reduce((a, b) => a + b.budget, 0);
+  const periodSpent = blocks.reduce((a, b) => a + b.spent, 0);
+  const periodLeft = periodBudget - periodSpent;
+  const daysLeft = Math.max(1, diffDays(end, date) + 1);
+  const perWeek = Math.max(0, Math.round((periodLeft / daysLeft) * 7));
+  const status = periodLeft < 0 ? 'red' : periodLeft < periodBudget * 0.2 ? 'amber' : 'green';
+  return { ...cur, status, blocks, payday: start, nextPayday: next, cap, periodBudget, periodSpent, periodLeft, perWeek, periodEnd: end, weekOver: cur.left < 0 };
 }
 
 export function taxisIn(month) {
@@ -69,7 +75,12 @@ export function transfersFor(month) {
   // "Desde" y "hasta" son el mes del calendario en que se hace la transferencia.
   const cal = shiftMonth(month, -1);
   return (m.transfers || []).filter((t) => (t.date ? inFinMonth(t.date, month) : (!t.start || t.start <= cal) && (!t.end || t.end >= cal)))
-    .map((t) => ({ ...t, when: t.date || lastBusinessDay(cal), done: !!m.transfersDone?.[month]?.[t.id] }));
+    .map((t) => {
+      const mark = m.transfersDone?.[month]?.[t.id];
+      // Lo que se mandó de verdad, si el movimiento dice otra cifra que el plan.
+      const real = typeof mark === 'string' ? m.tx.find((x) => x.id === mark)?.amount : null;
+      return { ...t, when: t.date || lastBusinessDay(cal), done: !!mark, real: real ?? null };
+    });
 }
 
 export function setTransferDone(t, month, done, uid) {
@@ -113,10 +124,10 @@ export function lastRealBalance(goal) {
   return entries.length ? { month: entries[entries.length - 1][0], value: entries[entries.length - 1][1] } : null;
 }
 
-// Lo que sobró del día a día en un mes (presupuesto de esas categorías menos lo gastado).
+// Lo que sobró del día a día en un mes (needs semanales y wants del mes, menos lo gastado).
 export function flexibleLeftover(month) {
   const m = money();
-  const cats = m.categories.filter((c) => c.weekly && c.budget);
+  const cats = m.categories.filter((c) => (c.weekly || c.want) && c.budget);
   const budget = cats.reduce((a, c) => a + Number(c.budget), 0);
   const ids = new Set(cats.map((c) => c.id));
   const spent = m.tx.filter((t) => t.type === 'gasto' && ids.has(t.cat) && inFinMonth(t.date, month)).reduce((a, t) => a + t.amount, 0);

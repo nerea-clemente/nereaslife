@@ -23,7 +23,7 @@ export function renderMore(view) {
     <div class="more-grid">
       <a class="more-tile navy wide" href="#/dinero">
         <span><span class="hand">Money matters</span><b>Dinero</b></span>
-        ${wk ? `<span class="small">${fmtMoney(wk.left, { alt: false })} esta semana ›</span>` : '<span class="small">›</span>'}
+        ${wk ? `<span class="small">súper: ${fmtMoney(wk.periodLeft, { alt: false })} hasta el cobro ›</span>` : '<span class="small">›</span>'}
       </a>
       <a class="more-tile butter" href="#/ano?y=${y}"><span class="hand">My ${y}</span><b>Mi año</b></a>
       <a class="more-tile pink" href="#/parami"><span class="hand">Just for joy</span><b>Para mí</b></a>

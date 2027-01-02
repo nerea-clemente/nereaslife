@@ -181,8 +181,8 @@ export function renderHome(view) {
 
     ${wk ? `
     <a class="money-tile ${wk.status}" href="#/dinero?t=semana">
-      <span><small>Te quedan esta semana</small><b>${fmtMoney(wk.left, { alt: false })}</b></span>
-      <span class="small">${wk.status === 'red' ? 'Te has pasado ›' : `Hasta el ${Number(wk.end.slice(8))}/${Number(wk.end.slice(5, 7))} ›`}</span>
+      <span><small>Súper hasta el cobro</small><b>${fmtMoney(wk.periodLeft, { alt: false })}</b></span>
+      <span class="small">${wk.status === 'red' ? 'Te has pasado ›' : `unas ${fmtMoney(wk.perWeek, { alt: false })} a la semana ›`}</span>
     </a>` : showMoney ? `
     <a class="money-tile" href="#/dinero">
       <span><small>Gastado este mes</small><b>${fmtMoney(ms.spent, { alt: false })}</b></span>
