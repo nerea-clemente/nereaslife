@@ -10,6 +10,7 @@ import { readStatement } from '../statement.js';
 import { photoURL } from '../photos.js';
 
 const TABS = [
+  { id: 'semana', name: 'Esta semana' },
   { id: 'mes', name: 'Este mes' },
   { id: 'movimientos', name: 'Movimientos' },
   { id: 'ahorro', name: 'Ahorro' },
@@ -45,7 +46,7 @@ export function renderMoney(view, params) {
   const month = params.get('m') || finMonthOf(today());
   const cur = finMonthOf(today());
   const wk = weekState();
-  const tab = TABS.find((t) => t.id === params.get('t'))?.id || 'mes';
+  const tab = TABS.find((t) => t.id === params.get('t'))?.id || (wk ? 'semana' : 'mes');
   const s = monthSummary(month);
   const catName = (id) => m.categories.find((c) => c.id === id)?.name || 'Otros';
   const link = (o) => `#/dinero?${new URLSearchParams({ m: month, t: tab, ...o })}`;
@@ -53,7 +54,7 @@ export function renderMoney(view, params) {
   let body = '';
   let weekHtml = '';
   let weekRest = '';
-  if (tab === 'mes' && month === cur) {
+  if (tab === 'semana') {
     if (!wk) {
       weekHtml = `<section class="card"><h2>Tope semanal</h2><p class="muted small">Pon cuánto quieres gastar a la semana.</p><button type="button" class="btn small" data-weekly>Poner tope semanal</button></section>`;
     } else {
@@ -93,6 +94,15 @@ export function renderMoney(view, params) {
     }
   }
 
+  if (tab === 'semana') {
+    body = `${weekHtml}
+      <div class="actions money-add">
+        <label class="btn">Foto del ticket<input type="file" accept="image/*" hidden data-receipt></label>
+        <button type="button" class="btn ghost" data-new="gasto">+ Gasto</button>
+      </div>
+      ${weekRest}`;
+  }
+
   if (tab === 'mes') {
     const income = s.income || Number(m.income) || 0;
     const pendingFixed = m.fixed.length && !m.fixedAdded[month];
@@ -113,7 +123,6 @@ export function renderMoney(view, params) {
     const dd = dayToDay(month);
     const free = dd ? dd.free : 0;
     body = `
-      ${weekHtml}
       <div class="actions money-add">
         <label class="btn">Foto del ticket<input type="file" accept="image/*" hidden data-receipt></label>
         <button type="button" class="btn ghost" data-new="gasto">+ Gasto</button>
@@ -139,8 +148,6 @@ export function renderMoney(view, params) {
         </details>` : '<p class="muted small">Pon tus ingresos previstos en el presupuesto.</p>'}
         ${pendingFixed ? `<button type="button" class="btn small block" data-addfixed>Apuntar los gastos fijos de este mes (${m.fixed.length})</button>` : ''}
       </section>
-
-      ${weekRest}
 
       <div class="actions money-add">
         <button type="button" class="btn ghost" data-new="ingreso">+ Ingreso</button>
@@ -294,11 +301,11 @@ export function renderMoney(view, params) {
         </section>` : ''}`;
   }
 
-  const monthNav = true;
+  const monthNav = tab !== 'semana';
   view.innerHTML = `
     <header class="top">
       ${monthNav ? `<a class="icon-btn" href="${link({ m: shiftMonth(month, -1) })}" aria-label="Mes anterior">‹</a>` : '<span class="icon-btn ghost-btn"></span>'}
-      <div class="top-title"><h1>Dinero</h1><p>${monthName(month)} | ${dm(periodStart(month))} – ${dm(periodEnd(month))}</p></div>
+      <div class="top-title"><h1>Dinero</h1><p>${tab === 'semana' && wk ? `Semana del ${dm(wk.start)} al ${dm(wk.end)}` : `${monthName(month)} | ${dm(periodStart(month))} – ${dm(periodEnd(month))}`}</p></div>
       ${monthNav ? `<a class="icon-btn" href="${link({ m: shiftMonth(month, 1) })}" aria-label="Mes siguiente">›</a>` : '<span class="icon-btn ghost-btn"></span>'}
     </header>
     <nav class="segmented">${TABS.map((t) => `<a class="${t.id === tab ? 'on' : ''}" href="#/dinero?m=${month}&t=${t.id}">${t.name}</a>`).join('')}</nav>

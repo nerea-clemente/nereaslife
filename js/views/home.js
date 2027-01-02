@@ -180,7 +180,7 @@ export function renderHome(view) {
     </div>
 
     ${wk ? `
-    <a class="money-tile ${wk.status}" href="#/dinero">
+    <a class="money-tile ${wk.status}" href="#/dinero?t=semana">
       <span><small>Tu semana</small><b>${wk.left < 0 ? '−' : ''}${fmtMoney(Math.abs(wk.left), { alt: false })}</b></span>
       <span class="small">${wk.left < 0 ? 'Te has pasado ›' : `hasta el ${Number(wk.end.slice(8))}/${Number(wk.end.slice(5, 7))} ›`}</span>
     </a>` : showMoney ? `
