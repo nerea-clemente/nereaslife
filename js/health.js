@@ -96,7 +96,7 @@ export async function pasteHealth(date) {
     said.push(`${String(h.sleep).replace('.', ',')} h de sueño`);
   }
   save();
-  if (h.exercise && !h.workouts && day.gym?.done == null) { setTimeout(() => askWorkout(date, h.exercise), 350); return true; }
+  if (h.exercise >= 20 && !h.workouts && day.gym?.done == null) { setTimeout(() => askWorkout(date, h.exercise), 350); return true; }
   toast(said.length ? `Guardado: ${said.length > 1 ? `${said.slice(0, -1).join(', ')} y ${said.at(-1)}` : said[0]}` : 'Nada nuevo');
   return true;
 }
@@ -106,9 +106,10 @@ function askWorkout(date, minutes) {
   const { node, close } = sheet(`
     <span class="hand">Apple Watch</span>
     <h2>${minutes} min de ejercicio hoy</h2>
-    <p class="muted small">¿Ha sido un entreno?</p>
-    <div class="chips">${GYM_TYPES.map((g) => `<button type="button" class="chip" data-gt="${g}">${g}</button>`).join('')}</div>
-    <div class="actions" style="margin-top:16px"><button type="button" class="btn ghost" data-gt="">No, solo me he movido</button></div>`);
+    <p class="muted small">Se han guardado los pasos, el sueño y los minutos. ¿Has ido además a entrenar?</p>
+    <div class="actions" style="margin:14px 0 18px"><button type="button" class="btn" data-gt="">No, no he entrenado</button></div>
+    <div class="row-label">Sí, he hecho…</div>
+    <div class="chips">${GYM_TYPES.map((g) => `<button type="button" class="chip" data-gt="${g}">${g}</button>`).join('')}</div>`);
   node.addEventListener('click', (e) => {
     const b = e.target.closest('[data-gt]');
     if (!b) return;
