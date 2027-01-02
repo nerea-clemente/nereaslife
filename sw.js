@@ -1,5 +1,5 @@
 // Permite abrir la app sin conexión. Cambia VERSION al publicar cambios.
-const VERSION = 'v41';
+const VERSION = 'v42';
 const CACHE = `nereaslife-${VERSION}`;
 const FILES = [
   './',

@@ -23,8 +23,12 @@ const TYPES = [
   [/correr|carrera|run|ciclismo|bici|cycl|elíptica|eliptica|hiit|interval|nadar|nataci|swim|remo|row|cardio|escaleras|stair/i, 'Cardio'],
 ];
 
+// Número tal como lo da el atajo: 8421, 8.421, 8,421 o 8421.0 (con decimales se redondea).
 const num = (s) => {
-  const n = Number(String(s || '').replace(/[^\d]/g, ''));
+  const t = (String(s || '').match(/\d[\d.,]*/) || [''])[0];
+  if (!t) return null;
+  const dec = t.match(/^(.*?)[.,](\d{1,2})$/);
+  const n = dec ? Math.round(Number(`${dec[1].replace(/[.,]/g, '')}.${dec[2]}`)) : Number(t.replace(/[.,]/g, ''));
   return Number.isFinite(n) ? n : null;
 };
 
@@ -42,7 +46,7 @@ export function parseHealth(txt) {
   const count = text.match(/entrenos\D*?(\d+)/i);
   if (count) out.workouts = Number(count[1]);
   const ex = text.match(/ejercicio[ \t:]*([\d.,]+)/i);
-  if (ex) { const m = Math.round(Number(ex[1].replace(',', '.'))); if (m >= 0 && m <= 1440) out.exercise = m; }
+  if (ex) { const m = num(ex[1]); if (m != null && m <= 1440) out.exercise = m; }
   const sleep = text.match(/(?:sue(?:ñ|n)o|sleep)[ \t:]*([^\n]*)/i);
   if (sleep) { const h = sleepHours(sleep[1]); if (h) out.sleep = h; }
   const kind = text.match(/tipo([\s\S]*?)(?:\n\s*(?:sue(?:ñ|n)o|sleep)|$)/i);

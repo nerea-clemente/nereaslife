@@ -68,8 +68,8 @@ export function renderSettings(view) {
       <h2>Pasos, entrenos y sueño desde Salud</h2>
       <p class="small">Una web no puede leer Salud directamente, pero un atajo del iPhone sí. Se prepara una vez en la app Atajos (Shortcuts), con un atajo llamado <b>Salud Nereas</b>. Acciones, con su nombre en inglés:</p>
       <ol class="steps-list small">
-        <li><b>Find Health Samples</b>: Type Steps, Start Date is Today, Group By Day. Luego <b>Calculate Statistics</b> (Sum) y <b>Round Number</b>.</li>
-        <li><b>Find Health Samples</b>: Type Exercise Minutes, Start Date is Today, Group By Day. Luego <b>Calculate Statistics</b> (Sum) y <b>Round Number</b>.</li>
+        <li><b>Find Health Samples</b>: Type Steps, Start Date is Today, Group By Day. Luego <b>Calculate Statistics</b> (Sum).</li>
+        <li><b>Find Health Samples</b>: Type Exercise Minutes, Start Date is Today, Group By Day. Luego <b>Calculate Statistics</b> (Sum).</li>
         <li><b>Find Health Samples</b>: Type Sleep Analysis, Start Date is in the last 1 day, Value is not In Bed, Value is not Awake. Luego <b>Get Details of Health Sample</b> (Duration) y <b>Calculate Statistics</b> (Sum).</li>
         <li><b>Text</b>, con tres líneas: pasos y su número; ejercicio y sus minutos; sueño y la suma del sueño.</li>
         <li><b>Copy to Clipboard</b> el texto.</li>
