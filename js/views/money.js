@@ -159,7 +159,7 @@ export function renderMoney(view, params) {
           ${trs.map((t) => `
             <label class="check transfer-row ${t.done ? 'done' : ''}">
               <input type="checkbox" data-trdone="${esc(t.id)}" ${t.done ? 'checked' : ''}><span class="box"></span>
-              <span class="tr-main"><b>${esc(t.from)} → ${esc(t.to)}</b><small>${esc(t.purpose || '')}${t.purpose ? ' | ' : ''}${t.date ? 'una vez' : 'automática'}, ${dm(t.when)}</small></span>
+              <span class="tr-main"><b>${esc(t.from)} → ${esc(t.to)}</b><small>${t.skipped ? 'Este mes no | ' : ''}${esc(t.purpose || '')}${t.purpose ? ' | ' : ''}${t.date ? 'una vez' : 'automática'}, ${dm(t.when)}</small></span>
               <span class="tr-amount">${fm(Number(t.amount))}</span>
             </label>`).join('')}
         </section>` : `<button type="button" class="link-row link" data-transfers>Transferencias entre tus cuentas ›</button>`}

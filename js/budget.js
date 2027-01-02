@@ -79,7 +79,8 @@ export function transfersFor(month) {
       const mark = m.transfersDone?.[month]?.[t.id];
       // Lo que se mandó de verdad, si el movimiento dice otra cifra que el plan.
       const real = typeof mark === 'string' ? m.tx.find((x) => x.id === mark)?.amount : null;
-      return { ...t, when: t.date || lastBusinessDay(cal), done: !!mark, real: real ?? null };
+      // "skip": este mes no se hace (por ejemplo, el bote cuando el mes va justo).
+      return { ...t, when: t.date || lastBusinessDay(cal), done: !!mark && mark !== 'skip', skipped: mark === 'skip', real: real ?? null };
     });
 }
 
@@ -155,7 +156,7 @@ export function dayToDay(month = finMonthOf(today())) {
   if (!income) return null;
   const before = Number(m.startBalance?.[month]) || 0;
   const fixedLeft = m.fixed.length && !m.fixedAdded?.[month] ? m.fixed.reduce((a, f) => a + (Number(f.amount) || 0), 0) : 0;
-  const owed = transfersFor(month).filter((t) => !t.done && (t.goal || t.cat));
+  const owed = transfersFor(month).filter((t) => !t.done && !t.skipped && (t.goal || t.cat));
   const free = income + before - s.spent - s.saved - fixedLeft - owed.reduce((a, t) => a + (Number(t.amount) || 0), 0);
   const end = periodEnd(month);
   const from = today() > periodStart(month) ? today() : periodStart(month);

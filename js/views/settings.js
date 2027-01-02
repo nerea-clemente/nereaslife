@@ -9,6 +9,7 @@ import { allPhotos, putPhoto, blobToDataURL } from '../photos.js';
 import { isThumbKey } from '../memories.js';
 import { vevent, openCalendarFile } from '../ics.js';
 import { finMonthOf, inFinMonth } from '../finmonth.js';
+import { setTransferDone } from '../budget.js';
 import { money } from '../money.js';
 
 
@@ -252,6 +253,8 @@ export function renderSettings(view) {
         }
         // Movimientos ya hechos que trae el archivo: se actualizan si ya estaban.
         for (const t of d.tx || []) { const i = m.tx.findIndex((x) => x.id === t.id); if (i >= 0) m.tx[i] = t; else m.tx.push(t); }
+        // Transferencias que se marcaron como hechas y no lo estaban.
+        for (const u of data.undone || []) { const tr = (m.transfers || []).find((x) => x.id === u.transfer); if (!tr) continue; setTransferDone(tr, u.month, false); if (u.skip) m.transfersDone[u.month][tr.id] = 'skip'; }
         for (const [mo, done] of Object.entries(d.transfersDone || {})) m.transfersDone = { ...(m.transfersDone || {}), [mo]: { ...(m.transfersDone?.[mo] || {}), ...done } };
         // Listas con id: se actualizan las que ya estaban y se añaden las nuevas.
         for (const k of ['transfers', 'trips']) {
